@@ -1,0 +1,8 @@
+# Qdrant server used by the demo and the server campaigns.
+#   docker compose up -d      start
+#   docker compose down       stop
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.1
+    ports:
+      - "6333:6333"

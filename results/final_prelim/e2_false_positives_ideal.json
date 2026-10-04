@@ -1,0 +1,98 @@
+{
+ "Dot": {
+  "sequences": 200,
+  "ops_generated": 12024,
+  "ops_executed": 12024,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 2378,
+   "set_payload": 815,
+   "search": 2799,
+   "set_payload_filter": 423,
+   "rebuild": 331,
+   "retrieve": 453,
+   "overwrite_payload": 455,
+   "delete_payload": 450,
+   "create_index": 319,
+   "delete": 827,
+   "count": 823,
+   "delete_filter": 439,
+   "update_vector": 614,
+   "scroll": 898
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 8.01,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  }
+ },
+ "Cosine": {
+  "sequences": 200,
+  "ops_generated": 12019,
+  "ops_executed": 12019,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 2359,
+   "search": 2752,
+   "delete_payload": 426,
+   "update_vector": 631,
+   "rebuild": 325,
+   "delete": 867,
+   "retrieve": 443,
+   "delete_filter": 446,
+   "set_payload": 888,
+   "scroll": 803,
+   "count": 849,
+   "set_payload_filter": 476,
+   "create_index": 320,
+   "overwrite_payload": 434
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 8.99,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  }
+ },
+ "Euclid": {
+  "sequences": 200,
+  "ops_generated": 12012,
+  "ops_executed": 12012,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 2348,
+   "delete": 909,
+   "retrieve": 437,
+   "search": 2739,
+   "update_vector": 665,
+   "overwrite_payload": 436,
+   "delete_filter": 421,
+   "count": 886,
+   "set_payload_filter": 410,
+   "set_payload": 851,
+   "create_index": 334,
+   "delete_payload": 430,
+   "scroll": 829,
+   "rebuild": 317
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 8.42,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  }
+ }
+}

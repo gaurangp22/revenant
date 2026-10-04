@@ -1,0 +1,9 @@
+{
+  "name": "VecContract demo (Python 3.11 + Qdrant 1.19.1)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/research",
+  "postCreateCommand": "pip install -e '.[dev]'",
+  "postAttachCommand": "echo 'Run the demo with:  python scripts/demo.py'",
+  "customizations": {"vscode": {"extensions": ["ms-python.python"]}}
+}

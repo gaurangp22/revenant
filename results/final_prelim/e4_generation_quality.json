@@ -1,0 +1,674 @@
+{
+ "vecc": {
+  "sequences": 100,
+  "ops_generated": 4005,
+  "ops_executed": 4005,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 805,
+   "update_vector": 192,
+   "create_index": 103,
+   "set_payload": 309,
+   "delete": 292,
+   "rebuild": 129,
+   "set_payload_filter": 136,
+   "retrieve": 133,
+   "search": 951,
+   "scroll": 281,
+   "count": 250,
+   "overwrite_payload": 143,
+   "delete_filter": 138,
+   "delete_payload": 143
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 3.63,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  },
+  "transitions": [
+   [
+    "create_index",
+    "count"
+   ],
+   [
+    "create_index",
+    "retrieve"
+   ],
+   [
+    "create_index",
+    "scroll"
+   ],
+   [
+    "create_index",
+    "search"
+   ],
+   [
+    "delete",
+    "count"
+   ],
+   [
+    "delete",
+    "retrieve"
+   ],
+   [
+    "delete",
+    "scroll"
+   ],
+   [
+    "delete",
+    "search"
+   ],
+   [
+    "delete_filter",
+    "count"
+   ],
+   [
+    "delete_filter",
+    "retrieve"
+   ],
+   [
+    "delete_filter",
+    "scroll"
+   ],
+   [
+    "delete_filter",
+    "search"
+   ],
+   [
+    "delete_payload",
+    "count"
+   ],
+   [
+    "delete_payload",
+    "retrieve"
+   ],
+   [
+    "delete_payload",
+    "scroll"
+   ],
+   [
+    "delete_payload",
+    "search"
+   ],
+   [
+    "overwrite_payload",
+    "count"
+   ],
+   [
+    "overwrite_payload",
+    "retrieve"
+   ],
+   [
+    "overwrite_payload",
+    "scroll"
+   ],
+   [
+    "overwrite_payload",
+    "search"
+   ],
+   [
+    "rebuild",
+    "count"
+   ],
+   [
+    "rebuild",
+    "retrieve"
+   ],
+   [
+    "rebuild",
+    "scroll"
+   ],
+   [
+    "rebuild",
+    "search"
+   ],
+   [
+    "set_payload",
+    "count"
+   ],
+   [
+    "set_payload",
+    "retrieve"
+   ],
+   [
+    "set_payload",
+    "scroll"
+   ],
+   [
+    "set_payload",
+    "search"
+   ],
+   [
+    "set_payload_filter",
+    "count"
+   ],
+   [
+    "set_payload_filter",
+    "retrieve"
+   ],
+   [
+    "set_payload_filter",
+    "scroll"
+   ],
+   [
+    "set_payload_filter",
+    "search"
+   ],
+   [
+    "update_vector",
+    "count"
+   ],
+   [
+    "update_vector",
+    "retrieve"
+   ],
+   [
+    "update_vector",
+    "scroll"
+   ],
+   [
+    "update_vector",
+    "search"
+   ],
+   [
+    "upsert",
+    "count"
+   ],
+   [
+    "upsert",
+    "retrieve"
+   ],
+   [
+    "upsert",
+    "scroll"
+   ],
+   [
+    "upsert",
+    "search"
+   ]
+  ]
+ },
+ "stateful_crash": {
+  "sequences": 100,
+  "ops_generated": 4005,
+  "ops_executed": 4005,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 805,
+   "update_vector": 192,
+   "create_index": 103,
+   "set_payload": 309,
+   "delete": 292,
+   "rebuild": 129,
+   "set_payload_filter": 136,
+   "retrieve": 133,
+   "search": 951,
+   "scroll": 281,
+   "count": 250,
+   "overwrite_payload": 143,
+   "delete_filter": 138,
+   "delete_payload": 143
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 0.42,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  },
+  "transitions": [
+   [
+    "create_index",
+    "count"
+   ],
+   [
+    "create_index",
+    "retrieve"
+   ],
+   [
+    "create_index",
+    "scroll"
+   ],
+   [
+    "create_index",
+    "search"
+   ],
+   [
+    "delete",
+    "count"
+   ],
+   [
+    "delete",
+    "retrieve"
+   ],
+   [
+    "delete",
+    "scroll"
+   ],
+   [
+    "delete",
+    "search"
+   ],
+   [
+    "delete_filter",
+    "count"
+   ],
+   [
+    "delete_filter",
+    "retrieve"
+   ],
+   [
+    "delete_filter",
+    "scroll"
+   ],
+   [
+    "delete_filter",
+    "search"
+   ],
+   [
+    "delete_payload",
+    "count"
+   ],
+   [
+    "delete_payload",
+    "retrieve"
+   ],
+   [
+    "delete_payload",
+    "scroll"
+   ],
+   [
+    "delete_payload",
+    "search"
+   ],
+   [
+    "overwrite_payload",
+    "count"
+   ],
+   [
+    "overwrite_payload",
+    "retrieve"
+   ],
+   [
+    "overwrite_payload",
+    "scroll"
+   ],
+   [
+    "overwrite_payload",
+    "search"
+   ],
+   [
+    "rebuild",
+    "count"
+   ],
+   [
+    "rebuild",
+    "retrieve"
+   ],
+   [
+    "rebuild",
+    "scroll"
+   ],
+   [
+    "rebuild",
+    "search"
+   ],
+   [
+    "set_payload",
+    "count"
+   ],
+   [
+    "set_payload",
+    "retrieve"
+   ],
+   [
+    "set_payload",
+    "scroll"
+   ],
+   [
+    "set_payload",
+    "search"
+   ],
+   [
+    "set_payload_filter",
+    "count"
+   ],
+   [
+    "set_payload_filter",
+    "retrieve"
+   ],
+   [
+    "set_payload_filter",
+    "scroll"
+   ],
+   [
+    "set_payload_filter",
+    "search"
+   ],
+   [
+    "update_vector",
+    "count"
+   ],
+   [
+    "update_vector",
+    "retrieve"
+   ],
+   [
+    "update_vector",
+    "scroll"
+   ],
+   [
+    "update_vector",
+    "search"
+   ],
+   [
+    "upsert",
+    "count"
+   ],
+   [
+    "upsert",
+    "retrieve"
+   ],
+   [
+    "upsert",
+    "scroll"
+   ],
+   [
+    "upsert",
+    "search"
+   ]
+  ]
+ },
+ "random_full": {
+  "sequences": 100,
+  "ops_generated": 4000,
+  "ops_executed": 2832,
+  "ops_skipped": 1168,
+  "valid_op_rate": 0.708,
+  "kinds": {
+   "retrieve": 275,
+   "rebuild": 293,
+   "scroll": 261,
+   "search": 272,
+   "set_payload_filter": 310,
+   "count": 272,
+   "delete": 259,
+   "delete_filter": 284,
+   "upsert": 289,
+   "create_index": 317
+  },
+  "transition_coverage": 28,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 0.11,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  },
+  "transitions": [
+   [
+    "create_index",
+    "count"
+   ],
+   [
+    "create_index",
+    "retrieve"
+   ],
+   [
+    "create_index",
+    "scroll"
+   ],
+   [
+    "create_index",
+    "search"
+   ],
+   [
+    "delete",
+    "count"
+   ],
+   [
+    "delete",
+    "retrieve"
+   ],
+   [
+    "delete",
+    "scroll"
+   ],
+   [
+    "delete",
+    "search"
+   ],
+   [
+    "delete_filter",
+    "count"
+   ],
+   [
+    "delete_filter",
+    "retrieve"
+   ],
+   [
+    "delete_filter",
+    "scroll"
+   ],
+   [
+    "delete_filter",
+    "search"
+   ],
+   [
+    "none",
+    "count"
+   ],
+   [
+    "none",
+    "retrieve"
+   ],
+   [
+    "none",
+    "scroll"
+   ],
+   [
+    "none",
+    "search"
+   ],
+   [
+    "rebuild",
+    "count"
+   ],
+   [
+    "rebuild",
+    "retrieve"
+   ],
+   [
+    "rebuild",
+    "scroll"
+   ],
+   [
+    "rebuild",
+    "search"
+   ],
+   [
+    "set_payload_filter",
+    "count"
+   ],
+   [
+    "set_payload_filter",
+    "retrieve"
+   ],
+   [
+    "set_payload_filter",
+    "scroll"
+   ],
+   [
+    "set_payload_filter",
+    "search"
+   ],
+   [
+    "upsert",
+    "count"
+   ],
+   [
+    "upsert",
+    "retrieve"
+   ],
+   [
+    "upsert",
+    "scroll"
+   ],
+   [
+    "upsert",
+    "search"
+   ]
+  ]
+ },
+ "random_crash": {
+  "sequences": 100,
+  "ops_generated": 4000,
+  "ops_executed": 2832,
+  "ops_skipped": 1168,
+  "valid_op_rate": 0.708,
+  "kinds": {
+   "retrieve": 275,
+   "rebuild": 293,
+   "scroll": 261,
+   "search": 272,
+   "set_payload_filter": 310,
+   "count": 272,
+   "delete": 259,
+   "delete_filter": 284,
+   "upsert": 289,
+   "create_index": 317
+  },
+  "transition_coverage": 28,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 0.09,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": null
+  },
+  "transitions": [
+   [
+    "create_index",
+    "count"
+   ],
+   [
+    "create_index",
+    "retrieve"
+   ],
+   [
+    "create_index",
+    "scroll"
+   ],
+   [
+    "create_index",
+    "search"
+   ],
+   [
+    "delete",
+    "count"
+   ],
+   [
+    "delete",
+    "retrieve"
+   ],
+   [
+    "delete",
+    "scroll"
+   ],
+   [
+    "delete",
+    "search"
+   ],
+   [
+    "delete_filter",
+    "count"
+   ],
+   [
+    "delete_filter",
+    "retrieve"
+   ],
+   [
+    "delete_filter",
+    "scroll"
+   ],
+   [
+    "delete_filter",
+    "search"
+   ],
+   [
+    "none",
+    "count"
+   ],
+   [
+    "none",
+    "retrieve"
+   ],
+   [
+    "none",
+    "scroll"
+   ],
+   [
+    "none",
+    "search"
+   ],
+   [
+    "rebuild",
+    "count"
+   ],
+   [
+    "rebuild",
+    "retrieve"
+   ],
+   [
+    "rebuild",
+    "scroll"
+   ],
+   [
+    "rebuild",
+    "search"
+   ],
+   [
+    "set_payload_filter",
+    "count"
+   ],
+   [
+    "set_payload_filter",
+    "retrieve"
+   ],
+   [
+    "set_payload_filter",
+    "scroll"
+   ],
+   [
+    "set_payload_filter",
+    "search"
+   ],
+   [
+    "upsert",
+    "count"
+   ],
+   [
+    "upsert",
+    "retrieve"
+   ],
+   [
+    "upsert",
+    "scroll"
+   ],
+   [
+    "upsert",
+    "search"
+   ]
+  ]
+ }
+}

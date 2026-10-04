@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veccontract"
+version = "0.1.0"
+description = "Contract-aware metamorphic testing of stateful vector databases"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "qdrant-client>=1.12"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pandas", "matplotlib"]
+
+[tool.setuptools]
+packages = ["veccontract", "veccontract.adapters"]

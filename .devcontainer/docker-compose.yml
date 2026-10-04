@@ -1,0 +1,10 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/python:1-3.11-bookworm
+    volumes:
+      - ..:/workspaces/research:cached
+    command: sleep infinity
+    environment:
+      QDRANT_URL: http://qdrant:6333
+  qdrant:
+    image: qdrant/qdrant:v1.19.1

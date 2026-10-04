@@ -1,0 +1,50 @@
+# Runs the test suite and the four-step demonstration against a real
+# Qdrant 1.19.1 server on every push. Open the "Actions" tab to see the log.
+name: VecContract demo
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.19.1
+        ports:
+          - 6333:6333
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -e '.[dev]'
+      - name: Wait for Qdrant
+        run: |
+          for i in $(seq 1 60); do curl -sf http://localhost:6333/ && exit 0; sleep 2; done
+          echo "Qdrant did not start"; exit 1
+      - name: Demonstration (tests, seeded fault, real server, documentation gap)
+        run: python scripts/demo.py --url http://localhost:6333
+      - name: Summary
+        if: always()
+        run: |
+          python - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, os
+          rows = [("Seeded fault F01", "results/demo/step2_seeded_fault"),
+                  ("Qdrant server, background reorganisation forced", "results/demo/step3_server"),
+                  ("Null semantics, literal reading of the docs", "results/demo/step4_null_semantics")]
+          print("| Step | Sequences | Operations | Violations |\n|---|---|---|---|")
+          for name, d in rows:
+              p = os.path.join(d, "summary.json")
+              if os.path.exists(p):
+                  s = json.load(open(p))
+                  print(f"| {name} | {s['sequences']} | {s['ops_executed']} | {s['n_findings']} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-results
+          path: results/demo
