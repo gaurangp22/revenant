@@ -12,7 +12,6 @@ Step 4  the documentation gap: set_payload with a null value removes the key
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import os
 import shutil
@@ -20,10 +19,13 @@ import subprocess
 import sys
 import time
 import urllib.request
+import warnings
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "demo")
 PY = sys.executable
+ENV = dict(os.environ, PYTHONWARNINGS="ignore")
+SUMMARY = []
 
 
 def banner(n, title):
@@ -31,16 +33,16 @@ def banner(n, title):
 
 
 def run(args, **kw):
-    print("$ " + " ".join(args), flush=True)
-    return subprocess.run(args, cwd=ROOT, **kw)
+    print("$ " + " ".join(os.path.relpath(a, ROOT) if os.path.isabs(a) and a != PY else
+                          ("python" if a == PY else a) for a in args), flush=True)
+    return subprocess.run(args, cwd=ROOT, env=ENV, **kw)
 
 
 def campaign(name, extra):
     d = os.path.join(OUT, name)
     shutil.rmtree(d, ignore_errors=True)
     t = time.time()
-    p = run([PY, "-m", "veccontract", *extra, "--out", d], capture_output=True, text=True,
-            env=dict(os.environ, PYTHONWARNINGS="ignore"))
+    p = run([PY, "-m", "veccontract", *extra, "--out", d], capture_output=True, text=True)
     if p.returncode != 0:
         print(p.stdout[-2000:], p.stderr[-2000:])
         sys.exit("campaign failed")
@@ -51,11 +53,50 @@ def campaign(name, extra):
     return d, s, findings
 
 
-def server_up(url):
-    try:
-        return json.load(urllib.request.urlopen(url + "/", timeout=3))["version"]
-    except Exception:
-        return None
+def describe(op):
+    k = op["kind"]
+    if k == "upsert":
+        return f"upsert       points {[p['id'] for p in op['points']]}"
+    if k in ("delete", "set_payload", "overwrite_payload", "delete_payload"):
+        return f"{k:<12} points {op.get('pids')}"
+    if k == "rebuild":
+        return f"rebuild      HNSW index (m={op.get('m')})"
+    if k in ("delete_filter", "set_payload_filter", "scroll", "count", "search"):
+        return f"{k:<12} with a filter" if op.get("flt") else k
+    return k
+
+
+def wait_for_server(url, seconds=20):
+    t = time.time()
+    while time.time() - t < seconds:
+        try:
+            return json.load(urllib.request.urlopen(url + "/", timeout=3))["version"]
+        except Exception:
+            time.sleep(1.5)
+    return None
+
+
+def show_null_behaviour(url):
+    """Show the documentation gap directly, in three writes and one filter."""
+    warnings.simplefilter("ignore")
+    from qdrant_client import QdrantClient, models as m
+    c, name = QdrantClient(url=url), "vc_demo_null_semantics"
+    if c.collection_exists(name):
+        c.delete_collection(name)
+    c.create_collection(name, vectors_config=m.VectorParams(size=2, distance=m.Distance.DOT))
+    c.upsert(name, points=[m.PointStruct(id=1, vector=[1, 0], payload={"dept": "hr", "note": None}),
+                           m.PointStruct(id=2, vector=[0, 1], payload={"dept": "hr", "note": "x"})], wait=True)
+    c.set_payload(name, payload={"note": None}, points=[2], wait=True)
+    p = {r.id: r.payload for r in c.retrieve(name, ids=[1, 2], with_payload=True)}
+    hits = sorted(r.id for r in c.scroll(name, scroll_filter=m.Filter(
+        must=[m.IsNullCondition(is_null=m.PayloadField(key="note"))]), limit=10)[0])
+    c.delete_collection(name)
+    print("  Same value written two ways, then read back:")
+    print(f"    point 1: upsert      note = null  ->  stored {p[1]}")
+    print(f"    point 2: set_payload note = null  ->  stored {p[2]}" +
+          ("     <-- key removed" if "note" not in p[2] else ""))
+    print(f"    filter is_null('note') matches: {hits}   (documented as: field exists and is NULL)")
+    return "note" not in p[2]
 
 
 def main():
@@ -66,45 +107,63 @@ def main():
     os.makedirs(OUT, exist_ok=True)
 
     banner(1, "unit tests")
-    if run([PY, "-m", "pytest", "-q", "tests"]).returncode != 0:
+    p = run([PY, "-m", "pytest", "-q", "-p", "no:warnings", "tests"], capture_output=True, text=True)
+    last = [l for l in p.stdout.strip().splitlines() if "passed" in l or "failed" in l][-1:]
+    print("  " + (last[0] if last else p.stdout[-500:]))
+    if p.returncode != 0:
+        print(p.stdout[-3000:])
         sys.exit("tests failed")
+    SUMMARY.append(("1", "unit tests", last[0].split(" in ")[0] if last else "passed"))
 
     banner(2, "a seeded fault is detected and shrunk to a bug report")
-    print("Fault F01: points deleted since the last index rebuild reappear after the rebuild.")
+    print("Planted fault F01: points deleted since the last index rebuild reappear after the rebuild.")
     d, s, f = campaign("step2_seeded_fault", ["--target", "fake", "--faults", "F01_resurrect_after_rebuild",
                                                "--sequences", "20"])
     if not f:
         sys.exit("expected the seeded fault to be detected")
     x = f[0]
-    print(f"  first violation: {x['violation']['oracle']}: {x['violation']['message']}")
+    print(f"  detected by {x['violation']['oracle']}: {x['violation']['message']}")
     print(f"  failing sequence shrunk from {x['original_len']} to {x['minimised_len']} operations:")
-    for op in x["minimised"]:
-        print("    -", op["kind"], {k: v for k, v in op.items() if k in ("pids", "m")} or "")
-    print(f"  stand-alone reproducer: {os.path.relpath(sorted(glob.glob(os.path.join(d, 'repro_*.py')))[0], ROOT)}")
+    for i, op in enumerate(x["minimised"], 1):
+        print(f"    {i}. {describe(op)}")
+    repro = os.path.join(d, f"repro_000_{x['violation']['oracle']}.py")
+    print(f"  stand-alone bug report: {os.path.relpath(repro, ROOT)}")
+    SUMMARY.append(("2", "planted fault F01", f"detected; {x['original_len']} -> {x['minimised_len']} operations"))
 
     if a.offline:
         print("\n--offline: skipping steps 3 and 4 (they need a Qdrant server).")
-        return
-    version = server_up(a.url)
+        return finish()
+    print(f"\nConnecting to Qdrant at {a.url} ...", flush=True)
+    version = wait_for_server(a.url)
     if not version:
-        sys.exit(f"\nNo Qdrant server at {a.url}. Start one with:  docker compose up -d   (or run with --offline)")
+        print(f"No Qdrant server at {a.url}. Start one with:  docker compose up -d   (or run with --offline)")
+        return finish()
 
     banner(3, f"the real Qdrant server ({version}) under forced background reorganisation")
-    print("Every exact contract is checked after every query; 0 violations means the server kept its promises.")
-    campaign("step3_server", ["--target", a.url, "--sequences", "10", "--ops", "60"])
+    print("Low optimiser thresholds make Qdrant vacuum, merge and re-index during the test.")
+    print("Every exact contract is checked after every query; 0 violations = the server kept its promises.")
+    d, s, f = campaign("step3_server", ["--target", a.url, "--sequences", "10", "--ops", "60"])
+    SUMMARY.append(("3", f"Qdrant {version}, background work", f"{s['ops_executed']} operations, {len(f)} violations"))
 
     banner(4, "the documentation gap: set_payload with a null value")
-    print("Model the literal reading of the documentation (a null value is stored) and see the server disagree.")
-    d, s, f = campaign("step4_null_semantics", ["--target", a.url, "--sequences", "20", "--ops", "60",
+    print("If the model follows the documentation literally (null is stored as a value), the server disagrees:")
+    d, s, f = campaign("step4_null_semantics", ["--target", a.url, "--sequences", "8", "--ops", "60",
                                                  "--null-semantics", "store"])
-    print(f"  the server removes the key: observed_deletes = {s['null_semantics']['observed_deletes']}")
     if f:
         j = min(range(len(f)), key=lambda i: f[i].get("minimised_len", 10**9))
-        repro = os.path.join(d, f"repro_{j:03d}_{f[j]['violation']['oracle']}.py")
-        print(f"  replaying the shortest reproducer ({f[j]['minimised_len']} operations, "
-              f"{os.path.relpath(repro, ROOT)}):")
-        run([PY, repro, a.url], env=dict(os.environ, PYTHONWARNINGS="ignore"))
-    print("\nDone. All outputs are in results/demo/.")
+        print(f"  every violation shrinks to a set_payload with a null value "
+              f"(shortest: {f[j]['minimised_len']} operations, {os.path.relpath(os.path.join(d, f'repro_{j:03d}_' + f[j]['violation']['oracle'] + '.py'), ROOT)})")
+    removed = show_null_behaviour(a.url)
+    SUMMARY.append(("4", "documentation gap (null value)",
+                    f"{len(f)} violations, one cause; key removed = {removed}"))
+    return finish()
+
+
+def finish():
+    print(f"\n{'=' * 72}\nSummary\n{'=' * 72}")
+    for n, what, result in SUMMARY:
+        print(f"  {n}  {what:<36} {result}")
+    print(f"\nAll outputs: {os.path.relpath(OUT, ROOT)}")
 
 
 if __name__ == "__main__":

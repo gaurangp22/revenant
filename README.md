@@ -34,6 +34,10 @@ Galgotias University, India. B.Tech capstone project, 2026-27.
 
 ## Run the demonstration
 
+**Easiest:** start Docker Desktop, then double-click **`run_demo.bat`** (Windows) or run **`./run_demo.sh`**
+(macOS/Linux). The first run installs everything; later runs take about 90 seconds. See **`docs/DEMO.md`** for a
+demo-day guide with talking points, and `docs/demo_recorded_output.txt` for a recorded run.
+
 **Option A: in the browser, nothing to install.** Click *Open in GitHub Codespaces* above. When the container
 is ready (a few minutes the first time), run:
 
@@ -57,7 +61,7 @@ Without Docker, `python scripts/demo.py --offline` runs the first two steps.
 **Option C: just watch it.** Every push runs the full demonstration against a real Qdrant server on GitHub
 Actions. Open the *Actions* tab to see the log and a summary table.
 
-The demonstration has four steps (about 3 minutes in total):
+The demonstration has four steps (about 90 seconds in total):
 
 1. the 63 unit tests;
 2. a seeded fault (deleted points reappear after an index rebuild) is detected, and the failing 40-operation
@@ -65,7 +69,8 @@ The demonstration has four steps (about 3 minutes in total):
 3. the real Qdrant server is tested while it vacuums, merges and re-indexes in the background, and keeps every
    contract;
 4. the documentation gap: when the model follows the literal reading of the documentation, the server
-   disagrees, and the shortest reproducer is replayed.
+   disagrees, and the behaviour is then shown directly (the same null value written with `upsert` is stored,
+   written with `set_payload` it removes the key).
 
 ## Use the tool directly
 
@@ -129,6 +134,8 @@ veccontract/
 tests/              unit tests
 experiments/        evaluation, figures, optimiser measurement, version study
 scripts/demo.py     the four-step demonstration
+run_demo.bat/.sh    one-click launchers for the demonstration
+docs/               demo-day guide and a recorded demo run
 results/            result files used in the paper
 ```
 
