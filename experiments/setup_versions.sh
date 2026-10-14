@@ -16,9 +16,12 @@ cat > "$ROOT/pairs.txt" <<'EOF'
 1.16.3 1.16.2
 1.17.1 1.17.1
 1.18.3 1.18.0
+1.19.0 1.19.1
 1.19.1 1.19.1
+1.19.2 1.19.1
 EOF
-# Latest patch of each server minor, and latest qdrant-client of the same minor (checked 2026-10-04).
+# Latest patch of each server minor, and latest qdrant-client of the same minor (checked 2026-10-12).
+# 1.19.0 and 1.19.2 are added because the results change between them (no 1.19.0 or 1.19.2 client exists).
 while read -r sv cv; do
   if [ ! -x "$ROOT/srv/$sv/qdrant" ]; then
     mkdir -p "$ROOT/srv/$sv"

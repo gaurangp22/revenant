@@ -258,3 +258,16 @@ def _expand_any_and_range(c: Cond) -> Cond:
                     should=tuple(_expand_any_and_range(x) for x in c.should),
                     must_not=tuple(_expand_any_and_range(x) for x in c.must_not))
     return c
+
+
+def from_json(d: Optional[dict]) -> Optional[Cond]:
+    """Inverse of to_json."""
+    if d is None:
+        return None
+    if "bool" in d:
+        b = d["bool"]
+        return Bool(**{k: tuple(from_json(c) for c in b.get(k, ())) for k in ("must", "should", "must_not")})
+    t = d["type"]
+    args = {k: (tuple(v) if isinstance(v, list) else v) for k, v in d.items() if k != "type"}
+    return {"Match": Match, "MatchAny": MatchAny, "Range": Range, "IsEmpty": IsEmpty,
+            "IsNull": IsNull, "HasId": HasId}[t](**args)

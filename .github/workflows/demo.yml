@@ -1,5 +1,5 @@
 # Runs the test suite and the four-step demonstration against a real
-# Qdrant 1.19.1 server on every push. Open the "Actions" tab to see the log.
+# Qdrant 1.19.2 server on every push. Open the "Actions" tab to see the log.
 name: VecContract demo
 
 on:
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 30
     services:
       qdrant:
-        image: qdrant/qdrant:v1.19.1
+        image: qdrant/qdrant:v1.19.2
         ports:
           - 6333:6333
     steps:

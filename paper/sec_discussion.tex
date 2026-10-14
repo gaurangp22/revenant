@@ -1,0 +1,53 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph*{Why D1 survived} D1 needs three things at once: an
+optimisation in flight, a write that the optimisation must carry over (a
+deletion or an overwrite of a point it is moving), and a configuration change
+that cancels it. Each is ordinary in production, where collections are
+re-tuned while they ingest data, but none is produced by a benchmark that loads
+a dataset once, by a crash-oriented fuzzer, or by a test suite that waits for
+the collection to become idle before checking it. Its symptoms are also silent.
+A resurrected point is returned with a normal score, and a count that is too
+high by three is plausible. Our ablations (Table~\ref{tab:ablation}) mirror this
+analysis: removing the configuration change, the optimiser profile, the
+state-aware generator or the logic oracles each reduces detection to zero.
+
+\paragraph*{What the oracle split buys} Of the 17 oracles and relations, only
+A1 and A2 need tolerances, and every violation reported in this paper came
+from the exact ones. For the behaviours we target, the oracle problem of ANN
+search reduces to one explicitly flagged pair of checks, and the remaining
+properties can be tested as in any other database.
+
+\paragraph*{Model oracles and metamorphic relations} The two kinds of oracle
+fail in different ways and support each other. The per-query oracles localise a
+failure to one query and give a precise expected answer, which makes reports
+short; they depend on our reading of the documentation, which is wrong where
+the documentation is silent (Section~\ref{sec:null}). The relations need no
+expected answer, so they are immune to such misreadings; alone they detected
+D1 in 28 of 40 sequences, and they were the only checks that caught D3, because
+MR5 and MR4 ran the same probe with and without a payload index. Their reports
+are coarser, because a difference shows up only in the final probes. In the
+full configuration the per-query oracles fire first whenever they can, and the
+relations catch what they miss.
+
+\paragraph*{Consequences for users} A resurrected point is not only a wrong
+answer. Deletions in a vector store are often how applications remove
+outdated, revoked or personal data from what a language model can retrieve; on
+an affected release, a deletion issued while the collection was being
+re-tuned could silently be undone. Upgrading to 1.19.1 or later removes the
+cause, but not its effects: a deletion lost before the upgrade stays lost,
+as our upgrade experiment showed (Section~\ref{sec:real}). Applications that cannot upgrade should not change
+collection parameters while the collection is being optimised (status
+\emph{yellow}).
+
+\paragraph*{Generality} The approach assumes only that a system documents its
+guarantees and that an adapter can map the operation language onto its API.
+Milvus, for example, documents four consistency levels with distinct
+visibility promises~\cite{milvus_consistency}. Three of them translate into
+exact obligations (the latest data for \emph{Strong}, read-your-writes for
+\emph{Session}, convergence after quiescence for \emph{Eventually}), while the
+default level, \emph{Bounded}, allows inconsistency ``during a certain period
+of time'' without stating a bound, an under-specified contract in our
+terminology. Testing these levels requires an oracle that is aware of time,
+which we leave to future work together with a Milvus adapter.

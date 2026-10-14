@@ -1,0 +1,71 @@
+\subsection{The Current Release (RQ6)}
+\label{sec:current}
+
+\paragraph*{Setup} We ran \sys{} against Qdrant 1.19.2, the latest release at
+the time of writing, with client 1.19.1: 100 sequences of 60 operations under
+each of the Dot, Cosine and Euclid distances, and 40 sequences with
+crash-restarts enabled (weight 0.03). Ten further instrumented sequences read
+the server's telemetry after each sequence and the collection status before
+each query.
+
+\paragraph*{Background work is exercised} In the ten instrumented sequences
+the server completed 53 optimisations (20 vacuum, 12 merge, 18 indexing and 3
+rebuilds after a configuration change) and cancelled 17, and 84\% of queries
+(199 of 236) ran while the collection was being optimised. The campaign
+therefore reaches the proxy and copy-on-write states that Q7 is about, rather
+than only idle collections.
+
+\paragraph*{Results} The three distance campaigns executed 18{,}017 operations.
+Every per-query oracle stayed silent and no approximate-oracle warning was
+raised. Three sequences violated a relation, one per distance, all with the
+same seed and so the same operations: MR5 (twice) and MR4 found that a count
+gave a different answer once a payload index existed. The 40 crash-restart
+sequences killed and restarted the server 66 times within the sequences and
+396 times including relation replays, and produced no violation: every
+acknowledged write survived (Q10). The same held for 1.19.1 (40 sequences) and,
+without the rebuild operation, for 1.19.0 (40 sequences, 510 restarts).
+
+\paragraph*{D3: an ignored negation} The probe that failed was a count with
+the filter \code{must: [flag = true], must\_not: [flag = true]}, which can match
+nothing. Without a payload index on \code{flag} Qdrant returns 0; with one it
+returns every point whose flag is true. The relations caught it because MR5
+creates all payload indexes first and MR4 loads a fresh collection, so the
+same probe ran with and without an index; the per-query oracles did not
+report it. Hand reduction showed that the defect needs a filter whose only
+positive condition (in \code{must} or \code{should}) also appears, alone, in
+\code{must\_not}, on a field with a payload index (we confirmed Boolean, keyword and
+integer indexes). Scroll, count and exact search all return the wrong points, and
+the answer is deterministic. A check of 22 releases located its introduction
+in 1.15.0 (July 2025); every release from 1.15.0 to 1.19.2 is affected and
+1.14.1 is not.
+
+The cause is an optimisation from that release: when every condition of a
+filter is a ``primary'' clause served by an index, the engine skips
+re-checking the filter. The test iterates over all conditions, including those
+in \code{must\_not}, and compares each with the primary clauses by value only,
+so a negated copy of the primary condition counts as already satisfied and is
+never applied. Qdrant's developers fixed the same check on their development
+branch on 10 October 2026~\cite{qdrant_pr11075}, after it surfaced as deleted
+points reappearing in an internal read path; at the time of writing no release
+contains the fix. Applications that build filters programmatically, for
+example by adding an exclusion to a user's query, can produce this shape and
+receive points that their filter excludes.
+
+\subsection{An Under-Specified Contract}
+\label{sec:null}
+The campaigns above model one behaviour that the documentation does not
+state. When the model instead follows the literal reading of the set-payload
+documentation (a null value is stored as null), 5 of 20 sequences on 1.19.1
+violate a contract (three payload-fidelity and two count violations), each
+reproducing in three of three replays and shrinking to three or four
+operations, all with one cause, which we isolated by hand: \code{set\_payload}
+with a null value \emph{removes} the key, whereas \code{upsert} and
+\code{overwrite\_payload} store null, and the local mode of
+\code{qdrant-client} stores null in all three. The difference is observable
+through filters: \code{is\_null} matches a point after an upsert but not after
+a set-payload. The documentation describes set payload only as setting ``the
+given payload values''~\cite{qdrant_payload}. The behaviour matches JSON
+merge-patch semantics, and every release from 1.10.1 to 1.19.2 shows it, so
+it is most likely intended. We therefore classify it as an under-specified
+contract (Q9) rather than a defect: two write paths of the same server, and
+two implementations from the same vendor, disagree on a documented operation.

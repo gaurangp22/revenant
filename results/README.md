@@ -11,3 +11,18 @@
 
 Each campaign folder contains `summary.json` (counts, coverage, semantics used), `findings.jsonl` (one line per
 violation) and `repro_*.py` (stand-alone reproducers, run as `python repro_X.py <server URL>`).
+
+## Added for the final paper
+
+| Folder / file | What it is | Paper |
+|---|---|---|
+| `versions/`, `versions_no_rebuild/` | 12 releases with their own client, 40 sequences each, with and without the index rebuild | Table IV, Fig. 3 |
+| `bisect_fixed_client/`, `bisect_no_rebuild/` | 1.17.0-1.19.2 driven by client 1.19.1 (client/server cross-check and bisection) | Section IV-B |
+| `real_bug/` | ablation and minimisation on 1.19.0 (`real_bug.csv`, one folder per configuration) | Table V |
+| `persistence.json` | a lost deletion after idle, restart and upgrade to 1.19.2 | Section IV-B |
+| `second_defect_1.18.0_shrink/` | minimisation attempt for D2 on 1.18.0 | Section IV-B |
+| `current_Dot/`, `current_Cosine/`, `current_Euclid/` | 1.19.2, 100 sequences per distance (finds D3) | Section IV-C |
+| `current_restart/`, `restart_1.19.1/`, `restart_1.19.0_no_rebuild/` | crash-restart campaigns | Section IV-C |
+| `current_optimizer_activity.json` | optimiser runs and collection status on 1.19.2 | Section IV-C |
+| `d3_versions.json` | D3 checked on 22 releases | Section IV-C |
+| `versions_preliminary/` | the earlier run of the version study (superseded by `versions/`) | none |

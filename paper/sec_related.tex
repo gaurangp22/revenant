@@ -1,0 +1,66 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph*{Reliability of vector databases} Research on VDBMS quality has
+only recently moved from performance to correctness. Benchmarks compare recall,
+latency and resource use on static datasets~\cite{rashmiks2026eval} and do not
+exercise mutation. The roadmap of Wang et al.~\cite{wang2025roadmap} and the
+defect study of Xie et al.~\cite{xie2025bugs} establish that logic errors are
+the dominant defect class and that oracle construction is the main obstacle;
+neither proposes a technique for logic bugs. VDBFuzz~\cite{wang2026vdbfuzz}
+fuzzes VDBMSs with boundary-value inputs and uses crashes and runtime
+exceptions as its oracle, so silent wrong answers are out of its scope; in our
+study the crash oracle alone never detected the real defect. MeTMaP~\cite{wang2024metmap}
+applies metamorphic testing to vector matching in LLM-augmented generation and
+targets semantic defects of embeddings rather than the database's state
+management. Qdrant's developers added a white-box, in-process model-based
+tester for collections in June 2026~\cite{qdrant_pr9072}, and several proxy
+and optimiser fixes since then, including the one behind our real defect,
+came with model-testing changes~\cite{qdrant_pr10364,qdrant_pr9116}. We see
+this as independent evidence that model-based testing suits these systems.
+\sys{} is complementary: it is black-box, derives its specification from public
+documentation rather than from the implementation, and runs against released
+binaries of any version, which is what allowed a study across two years of
+releases.
+
+\paragraph*{Logic-bug testing of database systems} Oracle design has driven
+progress in relational DBMS testing. Pivoted Query Synthesis checks that a
+query returns a chosen pivot row~\cite{rigger2020pqs}; NoREC compares an
+optimised query with an equivalent one that the optimiser cannot
+transform~\cite{rigger2020norec}; Ternary Logic Partitioning checks that the
+partitions of a query add up to the original result~\cite{rigger2020tlp}.
+SQLancer++ generalises such oracles across dialects~\cite{zhong2025sqlancerpp},
+and Alvaro and Rigger survey the area~\cite{alvaro2023queue}. The ideas have
+transferred to graph databases through graph-aware metamorphic
+relations~\cite{zhuang2023graph}, query transformations~\cite{jiang2024graph}
+and a graph-state persistence oracle~\cite{liu2024gspo}. Our equivalent-filter
+relation is an analogue of query partitioning, and our idempotence and
+fresh-load relations play the role that state persistence plays for graph
+databases. What differs for vector databases is that the query result itself
+is approximate, which is why we separate exact from tolerance-based oracles,
+and that the bugs we target are triggered by background work rather than by a
+single query.
+
+\paragraph*{Metamorphic testing and the oracle problem} Metamorphic testing
+replaces a missing oracle by relations between the outputs of related
+executions~\cite{chen2018mt,segura2016survey} and is a standard response to the
+oracle problem~\cite{barr2015oracle}. The VDBMS roadmap notes that relations
+which perturb vectors are hard to design, because small perturbations may
+legitimately reorder ANN results~\cite{wang2025roadmap}. We avoid relations
+over vectors and use relations over operation histories, whose expected outcome
+is fixed by documented semantics.
+
+\paragraph*{Stateful, model-based and crash testing} State-machine
+property-based testing generates operation sequences against an abstract model
+and shrinks failing ones~\cite{claessen2000quickcheck,hughes2016experiences};
+our reference model plays the role of that abstract model. Elle infers
+isolation anomalies from recorded client histories~\cite{kingsbury2020elle},
+and IcePick attaches executable contracts to API specifications and derives
+test sequences by model checking~\cite{ribeiro2026icepick}; \sys{} also makes
+documented behaviour executable but extracts it from vendor prose. Crash
+consistency of storage systems has been tested by injecting power faults into
+databases~\cite{zheng2014torturing} and by analysing application update
+protocols~\cite{pillai2014alice}; our restart operation is a lightweight,
+black-box version of this idea aimed at a documented durability promise.
+Failing sequences are minimised with delta debugging~\cite{zeller2002dd}, as
+test-case reducers do for compilers~\cite{regehr2012creduce}.

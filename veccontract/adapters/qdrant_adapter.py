@@ -35,8 +35,13 @@ _SCHEMA = {"keyword": "KEYWORD", "integer": "INTEGER", "float": "FLOAT", "bool":
 class QdrantAdapter:
     name = "qdrant"
 
-    def __init__(self, target: str = ":memory:", profile: Optional[dict] = STRESS_PROFILE, timeout: int = 60):
+    def __init__(self, target: str = ":memory:", profile: Optional[dict] = STRESS_PROFILE, timeout: int = 60,
+                 server=None):
+        """server: an optional ManagedQdrant; required for the restart operation."""
         from qdrant_client import QdrantClient
+        self.server = server
+        if server is not None:
+            target = server.url
         self.target = target
         self.local = target == ":memory:" or not target.startswith("http")
         self.client = QdrantClient(location=target, timeout=timeout) if self.local else QdrantClient(url=target, timeout=timeout)
@@ -116,6 +121,10 @@ class QdrantAdapter:
         elif isinstance(op, O.Rebuild):
             if not self.local:
                 cl.update_collection(c, hnsw_config=m.HnswConfigDiff(m=op.m))
+        elif isinstance(op, O.Restart):
+            if self.server is None:
+                raise RuntimeError("the restart operation needs a managed server (--server-binary)")
+            self.server.crash_restart()
         else:
             raise TypeError(op)
 

@@ -1,0 +1,150 @@
+\section{Approach}
+\label{sec:approach}
+
+Fig.~\ref{fig:overview} shows the structure of \sys{}. A generator produces a
+sequence of operations; an executor applies each operation to the system under
+test and to a reference model; per-query oracles compare every answer with the
+model; metamorphic relations replay variants of the sequence and compare the
+system with itself; and a minimiser turns each violation into a short,
+self-checking reproducer. A system adapter translates operations into client
+calls. The Qdrant adapter drives either a server URL, a server process that
+\sys{} starts itself (needed for crash-restarts), or the in-process local mode
+of \code{qdrant-client}.
+
+\begin{figure}[t]
+\centering
+\setlength{\fboxsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}c@{}}
+\fbox{\begin{tabular}{@{}c@{}}\textbf{State-aware generator}\\ ops valid in the model's state\end{tabular}}\\[2pt]
+$\downarrow$ sequence of writes and queries\\[2pt]
+\fbox{\begin{tabular}{@{}c@{\hspace{6pt}}c@{}}
+\begin{tabular}{@{}c@{}}System under test\\ (stress profile)\end{tabular} &
+\begin{tabular}{@{}c@{}}Reference model\\ (brute force)\end{tabular}\end{tabular}}\\[2pt]
+$\downarrow$ after each query \hspace{1.5em} $\downarrow$ after each sequence\\[2pt]
+\fbox{\begin{tabular}{@{}c@{\hspace{6pt}}|@{\hspace{6pt}}c@{}}
+\begin{tabular}{@{}c@{}}Exact oracles O1--O9, E1\\ approximate A1, A2 (warnings)\end{tabular} &
+\begin{tabular}{@{}c@{}}Metamorphic relations\\ MR1--MR5\end{tabular}\end{tabular}}\\[2pt]
+$\downarrow$ violation\\[2pt]
+\fbox{\begin{tabular}{@{}c@{}}Replay $\times 3$, delta debugging, self-checking reproducer\end{tabular}}
+\end{tabular}
+\caption{Overview of \sys{}.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Operations and State-Aware Generation}
+The operation language has eleven writes (upsert of a batch of points, vector
+update, payload set, payload set by filter, payload overwrite, payload-key
+deletion, deletion by identifier, deletion by filter, payload-index creation,
+an index rebuild triggered by changing the HNSW degree $m$, and a crash-restart
+of the server) and four queries (filtered $k$-NN search in exact or approximate
+mode, count, scroll and retrieval by identifier). Payloads use six fields with
+fixed types (keyword, keyword array, integer, float, Boolean and a nullable
+keyword), which keeps the documented meaning of every filter unambiguous.
+Filters are random Boolean trees of depth at most two over eleven leaf forms
+covering \code{match}, \code{match any}, open and closed ranges,
+\code{is\_empty}, \code{is\_null} and \code{has\_id}.
+
+The generator keeps its own copy of the reference model, so every operation is
+valid in the state it is applied to, in the style of state-machine
+QuickCheck~\cite{hughes2016experiences}: updates target existing points,
+filters mention values that occur, and identifiers come from a small pool so
+that deleted identifiers are reinserted, the precondition for resurrection
+bugs. Range bounds are drawn from the same 0.5-spaced grid as payload values,
+so boundary cases are frequent; 60\% of query vectors perturb a stored vector
+and 10\% of inserted vectors duplicate an existing one, which produces near
+ties and exact ties. Each operation carries a precondition; an operation whose
+precondition fails is skipped in both the system and the model, so every
+shrunk sequence remains a valid program.
+
+\subsection{Reference Model}
+The model is a map from identifier to vector and payload with an exhaustive
+search. It follows Qdrant's documented semantics: upsert replaces a point, set
+payload merges keys, overwrite replaces the payload, Cosine vectors are
+normalised on write, filters follow the Boolean rules of Q4 with type-strict
+matching, any-element matching on arrays, and \code{is\_empty} matching
+missing, null and empty-array values. Index rebuilds and restarts do not change
+the model. Where the documentation is silent and implementations disagree, the
+model's behaviour is an explicit, recorded setting; there is currently one,
+the effect of a null value in set payload (Q9). The setting can be declared,
+forced, or probed from the target before a campaign.
+
+\subsection{Per-Query Oracles}
+After every query the executor compares the answer with the model. The
+\emph{exact} oracles report a violation when a result contains a point that
+does not exist (O1) or does not satisfy the filter (O2), when a scroll or
+retrieval misses a point (O3), when a count is wrong (O4), when an exact-mode
+top-$k$ differs from brute force (O5), when a returned score is not the true
+distance of that point (O6), when a payload or vector is stale (O7, O8), when
+results are unsorted or duplicated (O9), and when a valid operation raises an
+error (E1). O5 compares sorted score lists, so tied points may be returned in
+any order. O6 applies to approximate searches as well, because whatever an
+ANN index returns, it must report that point's true score. Scores are compared
+with a tolerance of $10^{-3}$ absolute plus $10^{-4}$ relative to absorb
+float32 storage. Two \emph{approximate} oracles, recall@$k$ below 0.5 (A1) and
+fewer than $\min(k, |\mathit{matches}|)$ results (A2), are recorded as warnings
+and never reported as bugs. All oracles except A1 and A2 are independent of
+approximation.
+
+\subsection{Metamorphic Relations}
+Metamorphic relations compare the system with itself and therefore do not
+depend on the model being right. Within a sequence, 35\% of filtered queries
+are followed by the same query under a logically equivalent filter (MR3),
+produced by one of eight rewrites: wrapping in \code{must}, a singleton
+\code{should}, double negation, De~Morgan, expanding \code{match any} into a
+disjunction, splitting a two-sided range, shuffling clauses, and partitioning
+by \code{has\_id} in the spirit of query partitioning~\cite{rigger2020tlp}.
+After a sequence, four relations replay a variant of its write history on a
+fresh collection and compare the answers to 23 probe queries (counts, scrolls,
+a retrieval of every identifier, and exact searches): every write repeated
+(MR1, idempotence, Q3); adjacent writes on disjoint identifiers swapped (MR2,
+order, Q2); the points the system itself returns for its final state
+bulk-loaded into a fresh collection (MR4, Q6 and Q7); and payload indexes on
+every field created first (MR5, Q6). MR4 takes its contents from the system's
+own answer, not from the model, so it checks internal consistency: a collection
+that reached its state through mutation and background reorganisation must
+answer like a freshly loaded collection holding what the system says it
+contains.
+
+\subsection{Forcing Background Work}
+\label{sec:stress}
+At production scale, vacuum, merge and indexing run only after thousands of
+operations. \sys{} therefore creates every collection with a \emph{stress
+profile}: vacuum once 5\% of a segment is deleted, a target of two segments,
+an indexing threshold of 1\,KB, a flush interval of one second, and HNSW with
+$m{=}8$ and the smallest full-scan threshold the server accepts. Because Qdrant
+vacuums only segments of at least 100 points, server campaigns start each
+sequence with a batch of 150--250 points drawn from a pool of 400 identifiers.
+With this profile, a sequence of 60 operations triggers several optimisations
+(Section~\ref{sec:current}).
+
+\paragraph*{Crash-restart} When \sys{} manages the server process, the
+generator can emit a \emph{restart}: the process is killed with SIGKILL, so
+there is no orderly shutdown and no final flush, then started on the same
+storage, and the run continues once the collection is loaded again. Because
+every write is issued with \code{wait=true}, Q10 requires the logical state to
+be unchanged, so the same oracles and relations apply after a restart without
+any new expected values.
+
+\subsection{Minimisation and Reproducers}
+A violating sequence is cut at the failing query and minimised in three phases:
+ddmin over operations~\cite{zeller2002dd}, removal of individual points from
+batch upserts, and one-at-a-time removal until the sequence is 1-minimal. The
+predicate replays a candidate on a fresh collection and requires a violation of
+the same oracle. On a server, a failure may depend on when background work
+runs, so each violation is first replayed three times and its reproduction
+rate is recorded; only violations that reproduce are minimised, and during
+minimisation a candidate counts as failing if it fails in either of two
+replays. Sequence-level violations are minimised the same way over the write
+history. The result is written as a stand-alone \code{qdrant-client} script
+that recreates the collection with the stress profile, replays the sequence,
+compares the last answer with the expected answer computed by the model and
+embedded in the script, and repeats the run a given number of times, reporting
+how often the contract was violated. Reproducers that contain a restart start
+and kill their own server.
+
+\paragraph*{Implementation} \sys{} is about 2{,}000 lines of Python
+(excluding tests) with 68 unit tests, and depends only on NumPy and
+\code{qdrant-client}. A new system needs an adapter with three methods
+(\code{reset}, \code{apply}, \code{query}). The tool, all scripts and all
+results are available at \repo{}.

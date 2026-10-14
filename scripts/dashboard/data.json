@@ -1,0 +1,4676 @@
+{
+ "versions": [
+  {
+   "server": "1.10.1",
+   "client": "1.10.1",
+   "all": 90.0,
+   "no_rebuild": 55.0,
+   "all_n": 36,
+   "no_rebuild_n": 22
+  },
+  {
+   "server": "1.11.5",
+   "client": "1.11.3",
+   "all": 87.5,
+   "no_rebuild": 60.0,
+   "all_n": 35,
+   "no_rebuild_n": 24
+  },
+  {
+   "server": "1.12.6",
+   "client": "1.12.2",
+   "all": 85.0,
+   "no_rebuild": 37.5,
+   "all_n": 34,
+   "no_rebuild_n": 15
+  },
+  {
+   "server": "1.13.6",
+   "client": "1.13.3",
+   "all": 87.5,
+   "no_rebuild": 40.0,
+   "all_n": 35,
+   "no_rebuild_n": 16
+  },
+  {
+   "server": "1.14.1",
+   "client": "1.14.3",
+   "all": 80.0,
+   "no_rebuild": 50.0,
+   "all_n": 32,
+   "no_rebuild_n": 20
+  },
+  {
+   "server": "1.15.5",
+   "client": "1.15.1",
+   "all": 70.0,
+   "no_rebuild": 27.5,
+   "all_n": 28,
+   "no_rebuild_n": 11
+  },
+  {
+   "server": "1.16.3",
+   "client": "1.16.2",
+   "all": 90.0,
+   "no_rebuild": 52.5,
+   "all_n": 36,
+   "no_rebuild_n": 21
+  },
+  {
+   "server": "1.17.1",
+   "client": "1.17.1",
+   "all": 87.5,
+   "no_rebuild": 47.5,
+   "all_n": 35,
+   "no_rebuild_n": 19
+  },
+  {
+   "server": "1.18.3",
+   "client": "1.18.0",
+   "all": 85.0,
+   "no_rebuild": 0.0,
+   "all_n": 34,
+   "no_rebuild_n": 0
+  },
+  {
+   "server": "1.19.0",
+   "client": "1.19.1",
+   "all": 67.5,
+   "no_rebuild": 0.0,
+   "all_n": 27,
+   "no_rebuild_n": 0
+  },
+  {
+   "server": "1.19.1",
+   "client": "1.19.1",
+   "all": 0.0,
+   "no_rebuild": 0.0,
+   "all_n": 0,
+   "no_rebuild_n": 0
+  },
+  {
+   "server": "1.19.2",
+   "client": "1.19.1",
+   "all": 0.0,
+   "no_rebuild": 0.0,
+   "all_n": 0,
+   "no_rebuild_n": 0
+  }
+ ],
+ "bisect": [
+  {
+   "server": "1.17.0",
+   "all": 87.5,
+   "no_rebuild": 50.0
+  },
+  {
+   "server": "1.17.1",
+   "all": 92.5,
+   "no_rebuild": 47.5
+  },
+  {
+   "server": "1.18.0",
+   "all": 92.5,
+   "no_rebuild": 57.5
+  },
+  {
+   "server": "1.18.1",
+   "all": 87.5,
+   "no_rebuild": 0.0
+  },
+  {
+   "server": "1.18.2",
+   "all": 85.0,
+   "no_rebuild": 0.0
+  },
+  {
+   "server": "1.18.3",
+   "all": 90.0,
+   "no_rebuild": 0.0
+  },
+  {
+   "server": "1.19.0",
+   "all": 72.5,
+   "no_rebuild": 0.0
+  },
+  {
+   "server": "1.19.1",
+   "all": 0.0,
+   "no_rebuild": 0.0
+  },
+  {
+   "server": "1.19.2",
+   "all": 0.0,
+   "no_rebuild": 0.0
+  }
+ ],
+ "ablation": [
+  {
+   "config": "vecc",
+   "label": "VecContract (full)",
+   "violating": 31,
+   "sequences": 40
+  },
+  {
+   "config": "no_rebuild",
+   "label": "without index rebuild",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "no_profile",
+   "label": "without optimiser stress profile",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "mr_only",
+   "label": "Metamorphic relations only",
+   "violating": 28,
+   "sequences": 40
+  },
+  {
+   "config": "random_full",
+   "label": "state-unaware generator",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "stateful_crash",
+   "label": "crash oracle only",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "random_crash",
+   "label": "random API + crash oracle",
+   "violating": 0,
+   "sequences": 40
+  }
+ ],
+ "faults": {
+  "names": [
+   "F01",
+   "F02",
+   "F03",
+   "F04",
+   "F05",
+   "F06",
+   "F07",
+   "F08",
+   "F09",
+   "F10",
+   "F11",
+   "F12",
+   "F13",
+   "F14"
+  ],
+  "long": [
+   "F01_resurrect_after_rebuild",
+   "F02_stale_payload_index",
+   "F03_must_not_nested_should",
+   "F04_is_empty_ignores_empty_list",
+   "F05_range_gte_as_gt",
+   "F06_delete_filter_skips_updated",
+   "F07_count_includes_tombstones",
+   "F08_overwrite_merges",
+   "F09_upsert_keeps_old_payload",
+   "F10_exact_search_skips_kth",
+   "F11_stale_vector_until_rebuild",
+   "F12_match_any_first_element",
+   "F13_set_payload_filter_ignores_must_not",
+   "F14_scroll_drops_page_boundary"
+  ],
+  "configs": [
+   "VecContract",
+   "Random ops + all oracles",
+   "Stateful ops + crash oracle",
+   "Random API + crash oracle"
+  ],
+  "matrix": [
+   [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    0,
+    0,
+    3,
+    0,
+    3,
+    3,
+    0
+   ],
+   [
+    0,
+    3,
+    0,
+    0,
+    2,
+    0,
+    0,
+    1,
+    3,
+    0,
+    0,
+    2,
+    3,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "runs_per_cell": 3
+ },
+ "seeded_shrink": [
+  {
+   "fault": "F01",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F01",
+   "from": 41,
+   "to": 4
+  },
+  {
+   "fault": "F01",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F02",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F02",
+   "from": 41,
+   "to": 3
+  },
+  {
+   "fault": "F02",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F03",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F03",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F03",
+   "from": 41,
+   "to": 2
+  },
+  {
+   "fault": "F04",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F04",
+   "from": 41,
+   "to": 2
+  },
+  {
+   "fault": "F04",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F05",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F05",
+   "from": 41,
+   "to": 2
+  },
+  {
+   "fault": "F05",
+   "from": 41,
+   "to": 4
+  },
+  {
+   "fault": "F06",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F06",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F06",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F07",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F07",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F07",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F08",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F08",
+   "from": 41,
+   "to": 3
+  },
+  {
+   "fault": "F08",
+   "from": 41,
+   "to": 4
+  },
+  {
+   "fault": "F09",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F09",
+   "from": 41,
+   "to": 2
+  },
+  {
+   "fault": "F09",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F10",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F10",
+   "from": 41,
+   "to": 2
+  },
+  {
+   "fault": "F10",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F11",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F11",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F11",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F12",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F12",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F12",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F13",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F13",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F13",
+   "from": 40,
+   "to": 3
+  },
+  {
+   "fault": "F14",
+   "from": 40,
+   "to": 4
+  },
+  {
+   "fault": "F14",
+   "from": 40,
+   "to": 2
+  },
+  {
+   "fault": "F14",
+   "from": 40,
+   "to": 6
+  }
+ ],
+ "real_shrink_lengths": [
+  3,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  6,
+  6,
+  8,
+  8,
+  24,
+  26
+ ],
+ "persistence": {
+  "server": "1.19.0",
+  "upgrade_to": "1.19.2",
+  "finding_seed": 17,
+  "minimised_len": 6,
+  "ops": [
+   "upsert",
+   "count",
+   "delete",
+   "rebuild",
+   "upsert",
+   "scroll"
+  ],
+  "deleted_ids": [
+   163
+  ],
+  "expected_live": 162,
+  "tries_until_failure": 1,
+  "at_failure": {
+   "status": "yellow",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  },
+  "after_idle": {
+   "status": "green",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  },
+  "after_restart_same_version": {
+   "status": "green",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  },
+  "after_upgrade": {
+   "status": "green",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  }
+ },
+ "d1_sequence": {
+  "ops": [
+   {
+    "kind": "upsert",
+    "points": [
+     {
+      "id": 212,
+      "vector": [
+       1.101,
+       0.338,
+       -0.54,
+       -1.26,
+       -1.895,
+       0.019,
+       -0.811,
+       -0.872
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 0,
+       "note": null,
+       "price": 3.5,
+       "tags": [
+        "y",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 187,
+      "vector": [
+       1.343,
+       0.021,
+       0.691,
+       0.107,
+       1.097,
+       1.061,
+       -0.907,
+       -0.612
+      ],
+      "payload": {
+       "flag": false,
+       "level": 2,
+       "note": null,
+       "price": 0.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 127,
+      "vector": [
+       1.298,
+       0.197,
+       0.186,
+       0.689,
+       0.412,
+       -0.68,
+       -1.166,
+       -0.113
+      ],
+      "payload": {
+       "dept": "law",
+       "tags": [
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 214,
+      "vector": [
+       0.124,
+       -1.403,
+       0.214,
+       0.068,
+       -0.203,
+       -1.35,
+       1.06,
+       -0.732
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 0,
+       "price": 4.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 162,
+      "vector": [
+       -0.142,
+       -0.131,
+       0.041,
+       1.59,
+       0.378,
+       -1.845,
+       1.247,
+       0.088
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 3,
+       "price": 3.0
+      }
+     },
+     {
+      "id": 327,
+      "vector": [
+       0.132,
+       -1.827,
+       0.4,
+       -0.499,
+       0.956,
+       0.456,
+       0.828,
+       -0.373
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 0,
+       "note": null,
+       "price": 3.5
+      }
+     },
+     {
+      "id": 205,
+      "vector": [
+       1.228,
+       0.035,
+       0.134,
+       1.217,
+       -0.796,
+       -2.163,
+       0.817,
+       2.179
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 0,
+       "note": null,
+       "price": 6.5
+      }
+     },
+     {
+      "id": 70,
+      "vector": [
+       -1.896,
+       0.21,
+       -1.182,
+       -0.29,
+       -1.0,
+       0.875,
+       -0.545,
+       -0.193
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 5,
+       "note": null,
+       "price": 5.0,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 282,
+      "vector": [
+       -1.084,
+       0.733,
+       -0.51,
+       -0.378,
+       -0.076,
+       -1.452,
+       -0.021,
+       -1.612
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 0,
+       "price": 4.0,
+       "tags": [
+        "z",
+        "y",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 71,
+      "vector": [
+       -0.229,
+       -0.677,
+       -0.128,
+       -0.313,
+       -1.802,
+       1.648,
+       -0.445,
+       -0.671
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 4,
+       "price": 9.5
+      }
+     },
+     {
+      "id": 100,
+      "vector": [
+       0.3,
+       -2.089,
+       -0.398,
+       0.306,
+       -0.265,
+       0.064,
+       -0.444,
+       -0.369
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 5,
+       "note": "n2",
+       "price": 9.0,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 393,
+      "vector": [
+       1.163,
+       1.087,
+       -0.832,
+       -0.542,
+       -0.563,
+       0.38,
+       -0.162,
+       0.317
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 5,
+       "note": "n2",
+       "price": 5.0,
+       "tags": [
+        "y",
+        "w",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 286,
+      "vector": [
+       1.479,
+       0.528,
+       -2.724,
+       -0.855,
+       -0.138,
+       -0.045,
+       -0.867,
+       -0.371
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 5,
+       "price": 6.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 107,
+      "vector": [
+       -0.593,
+       0.564,
+       0.958,
+       -2.391,
+       2.42,
+       -0.65,
+       0.785,
+       -1.378
+      ],
+      "payload": {
+       "flag": false,
+       "note": "n2",
+       "price": 3.5
+      }
+     },
+     {
+      "id": 391,
+      "vector": [
+       -0.395,
+       -1.635,
+       0.094,
+       -0.039,
+       -0.481,
+       -1.368,
+       -0.349,
+       -0.163
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 0,
+       "note": "n1",
+       "price": 4.5
+      }
+     },
+     {
+      "id": 63,
+      "vector": [
+       -0.01,
+       0.051,
+       -1.2,
+       1.022,
+       0.793,
+       0.79,
+       0.467,
+       1.317
+      ],
+      "payload": {
+       "level": 3,
+       "price": 2.0,
+       "tags": [
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 379,
+      "vector": [
+       0.732,
+       1.129,
+       0.327,
+       0.146,
+       0.634,
+       -0.702,
+       -0.226,
+       0.208
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 5,
+       "note": null,
+       "price": 9.0,
+       "tags": [
+        "x",
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 35,
+      "vector": [
+       -0.588,
+       -2.445,
+       -0.584,
+       -0.743,
+       0.86,
+       -1.909,
+       -0.77,
+       1.591
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 0,
+       "note": null
+      }
+     },
+     {
+      "id": 41,
+      "vector": [
+       -0.115,
+       0.034,
+       0.153,
+       -1.521,
+       0.09,
+       -1.188,
+       -0.797,
+       0.892
+      ],
+      "payload": {
+       "level": 4,
+       "note": "n2",
+       "price": 8.5,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 259,
+      "vector": [
+       -0.746,
+       0.579,
+       -0.352,
+       0.142,
+       0.131,
+       0.617,
+       0.711,
+       -0.759
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 2,
+       "note": null,
+       "price": 9.5,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 242,
+      "vector": [
+       1.639,
+       0.586,
+       0.938,
+       0.98,
+       -0.484,
+       -0.07,
+       0.077,
+       0.28
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 0,
+       "price": 9.0,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 369,
+      "vector": [
+       1.693,
+       1.853,
+       3.455,
+       1.836,
+       1.688,
+       -0.064,
+       -0.831,
+       0.026
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 1,
+       "price": 9.5,
+       "tags": [
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 307,
+      "vector": [
+       -0.274,
+       -1.0,
+       -0.236,
+       0.44,
+       0.057,
+       0.911,
+       0.627,
+       0.443
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 2,
+       "price": 0.0,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 72,
+      "vector": [
+       1.275,
+       -0.094,
+       0.091,
+       1.475,
+       0.975,
+       -1.488,
+       0.14,
+       1.559
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 0,
+       "note": null,
+       "price": 7.0,
+       "tags": [
+        "w",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 349,
+      "vector": [
+       0.499,
+       1.249,
+       -1.487,
+       0.473,
+       -1.985,
+       0.741,
+       -1.188,
+       1.447
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 0,
+       "note": "n1",
+       "price": 3.0,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 356,
+      "vector": [
+       -0.227,
+       0.259,
+       -0.291,
+       1.764,
+       1.54,
+       0.654,
+       1.082,
+       -0.841
+      ],
+      "payload": {
+       "level": 3,
+       "note": "n2",
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 172,
+      "vector": [
+       -0.909,
+       1.338,
+       -0.823,
+       -0.266,
+       -1.517,
+       -0.354,
+       0.447,
+       -0.047
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 4,
+       "note": "n2",
+       "price": 10.0,
+       "tags": [
+        "z",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 9,
+      "vector": [
+       -1.493,
+       0.825,
+       0.198,
+       -2.526,
+       -1.074,
+       -0.329,
+       -0.519,
+       0.175
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 5,
+       "note": "n1",
+       "price": 1.5,
+       "tags": [
+        "x",
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 221,
+      "vector": [
+       1.091,
+       -0.069,
+       -0.081,
+       1.369,
+       1.616,
+       -0.301,
+       1.631,
+       -1.745
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "price": 6.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 190,
+      "vector": [
+       1.577,
+       0.491,
+       -0.837,
+       -0.492,
+       0.14,
+       1.342,
+       0.881,
+       0.306
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 1,
+       "price": 6.5,
+       "tags": [
+        "z",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 292,
+      "vector": [
+       -0.376,
+       0.1,
+       -1.205,
+       -0.401,
+       -0.854,
+       -0.361,
+       0.44,
+       -0.329
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 4,
+       "note": null,
+       "tags": [
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 26,
+      "vector": [
+       -1.782,
+       1.074,
+       -0.028,
+       0.412,
+       -0.726,
+       -0.274,
+       -0.314,
+       1.401
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": true,
+       "price": 2.0
+      }
+     },
+     {
+      "id": 181,
+      "vector": [
+       -1.256,
+       0.857,
+       -0.112,
+       0.673,
+       -0.65,
+       -1.694,
+       0.88,
+       -0.414
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 1,
+       "note": null,
+       "price": 10.0,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 25,
+      "vector": [
+       0.438,
+       0.665,
+       -1.773,
+       -0.541,
+       -0.241,
+       0.535,
+       0.567,
+       0.747
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 0
+      }
+     },
+     {
+      "id": 244,
+      "vector": [
+       -0.25,
+       1.325,
+       0.014,
+       -0.084,
+       -0.507,
+       -1.147,
+       -0.035,
+       0.248
+      ],
+      "payload": {
+       "level": 5,
+       "note": "n2",
+       "price": 3.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 296,
+      "vector": [
+       -0.214,
+       0.33,
+       -1.004,
+       1.115,
+       1.012,
+       -1.154,
+       -1.525,
+       -0.692
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 1,
+       "price": 8.0,
+       "tags": [
+        "z",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 2,
+      "vector": [
+       0.135,
+       -0.908,
+       0.136,
+       0.723,
+       0.945,
+       1.08,
+       -1.494,
+       -2.021
+      ],
+      "payload": {
+       "level": 0,
+       "note": "n2",
+       "price": 10.0,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 207,
+      "vector": [
+       0.462,
+       -0.807,
+       -0.8,
+       -1.121,
+       -0.688,
+       0.49,
+       -1.508,
+       -1.42
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 4,
+       "price": 8.0,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 122,
+      "vector": [
+       0.943,
+       0.558,
+       -1.767,
+       -1.926,
+       0.267,
+       0.74,
+       1.941,
+       0.545
+      ],
+      "payload": {
+       "flag": true,
+       "level": 3,
+       "note": "n2",
+       "tags": [
+        "w",
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 59,
+      "vector": [
+       0.526,
+       -0.374,
+       -0.069,
+       -0.548,
+       1.037,
+       0.245,
+       0.927,
+       0.176
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 3,
+       "tags": [
+        "y",
+        "z",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 109,
+      "vector": [
+       -0.459,
+       -0.988,
+       0.691,
+       -1.297,
+       1.049,
+       -0.618,
+       0.487,
+       -1.543
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 0,
+       "note": "n2",
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 184,
+      "vector": [
+       -0.161,
+       -0.355,
+       -0.17,
+       -0.904,
+       0.412,
+       0.33,
+       0.625,
+       1.203
+      ],
+      "payload": {
+       "flag": true,
+       "level": 5,
+       "price": 8.5
+      }
+     },
+     {
+      "id": 136,
+      "vector": [
+       -0.955,
+       -0.469,
+       -0.149,
+       0.104,
+       0.53,
+       -1.035,
+       -0.442,
+       0.681
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 1,
+       "price": 5.5,
+       "tags": [
+        "y",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 32,
+      "vector": [
+       0.612,
+       1.247,
+       -0.234,
+       2.231,
+       -0.647,
+       -1.495,
+       -0.343,
+       -1.334
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 2,
+       "tags": [
+        "x",
+        "w",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 309,
+      "vector": [
+       1.037,
+       0.567,
+       -0.647,
+       0.336,
+       0.567,
+       -0.301,
+       0.526,
+       -0.894
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 5,
+       "note": "n2",
+       "price": 0.5,
+       "tags": [
+        "w",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 284,
+      "vector": [
+       0.325,
+       0.528,
+       0.115,
+       -0.332,
+       0.22,
+       -0.885,
+       -0.606,
+       0.499
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": true,
+       "note": null,
+       "price": 8.5,
+       "tags": [
+        "z",
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 128,
+      "vector": [
+       0.44,
+       0.469,
+       0.396,
+       0.995,
+       0.755,
+       -0.562,
+       1.649,
+       -0.45
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 5,
+       "note": null
+      }
+     },
+     {
+      "id": 178,
+      "vector": [
+       0.242,
+       -1.531,
+       0.029,
+       0.271,
+       -1.043,
+       -1.824,
+       0.219,
+       0.789
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 0,
+       "price": 1.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 163,
+      "vector": [
+       -1.299,
+       -0.322,
+       1.332,
+       1.577,
+       0.11,
+       -2.225,
+       0.172,
+       0.916
+      ],
+      "payload": {
+       "flag": false,
+       "level": 2,
+       "note": "n2",
+       "price": 7.5,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 139,
+      "vector": [
+       -1.06,
+       0.51,
+       -1.784,
+       -0.063,
+       -1.069,
+       -0.545,
+       -1.462,
+       1.247
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 3,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 171,
+      "vector": [
+       0.941,
+       0.469,
+       -0.936,
+       1.669,
+       1.059,
+       -0.243,
+       1.092,
+       0.506
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "price": 10.0,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 4,
+      "vector": [
+       0.628,
+       0.805,
+       0.781,
+       0.022,
+       -1.284,
+       -1.014,
+       0.454,
+       -0.408
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 3,
+       "price": 2.5,
+       "tags": [
+        "x",
+        "w",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 316,
+      "vector": [
+       1.199,
+       2.55,
+       -1.335,
+       1.751,
+       -1.924,
+       1.361,
+       1.459,
+       1.13
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 4,
+       "price": 7.5,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 347,
+      "vector": [
+       -2.23,
+       -0.937,
+       1.796,
+       0.468,
+       1.065,
+       0.069,
+       0.318,
+       0.353
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 2,
+       "price": 3.5,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 239,
+      "vector": [
+       -0.604,
+       0.987,
+       2.324,
+       -1.063,
+       -0.954,
+       -0.95,
+       -0.807,
+       0.162
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 4,
+       "price": 5.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 323,
+      "vector": [
+       0.482,
+       0.552,
+       0.254,
+       -1.203,
+       -0.15,
+       -1.024,
+       -0.124,
+       0.5
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 3,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 355,
+      "vector": [
+       0.068,
+       1.312,
+       0.137,
+       1.063,
+       2.887,
+       0.828,
+       -1.531,
+       -1.188
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 1,
+       "price": 7.5,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 27,
+      "vector": [
+       -0.133,
+       0.789,
+       -0.36,
+       0.624,
+       -0.441,
+       -0.251,
+       -0.247,
+       1.976
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 3
+      }
+     },
+     {
+      "id": 101,
+      "vector": [
+       0.953,
+       -1.35,
+       -0.106,
+       1.658,
+       0.14,
+       2.321,
+       0.29,
+       0.265
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 4
+      }
+     },
+     {
+      "id": 359,
+      "vector": [
+       -0.268,
+       -0.153,
+       -0.143,
+       0.625,
+       1.216,
+       -0.292,
+       0.611,
+       -1.245
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 3,
+       "price": 10.0,
+       "tags": [
+        "w",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 132,
+      "vector": [
+       0.127,
+       0.626,
+       -0.049,
+       -0.749,
+       0.649,
+       1.05,
+       1.25,
+       0.598
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 4,
+       "note": "n1",
+       "tags": [
+        "w",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 38,
+      "vector": [
+       1.822,
+       -0.241,
+       0.598,
+       -1.528,
+       0.022,
+       0.108,
+       2.167,
+       1.319
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 5,
+       "note": null,
+       "price": 5.5,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 248,
+      "vector": [
+       1.247,
+       -0.929,
+       -0.252,
+       0.187,
+       -1.233,
+       -0.386,
+       0.767,
+       -0.031
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 5,
+       "note": "n2",
+       "price": 2.5,
+       "tags": [
+        "z",
+        "x",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 10,
+      "vector": [
+       -0.871,
+       1.929,
+       0.489,
+       0.012,
+       -1.251,
+       0.915,
+       -0.242,
+       -0.435
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 2,
+       "price": 7.5,
+       "tags": [
+        "x",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 288,
+      "vector": [
+       -0.636,
+       1.269,
+       -1.846,
+       -1.017,
+       0.807,
+       0.358,
+       0.507,
+       -0.3
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 5,
+       "note": "n1",
+       "price": 4.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 268,
+      "vector": [
+       0.471,
+       -0.704,
+       -0.64,
+       -0.196,
+       -0.506,
+       0.454,
+       0.02,
+       -0.67
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 2,
+       "note": "n1",
+       "price": 2.0,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 206,
+      "vector": [
+       1.57,
+       -0.441,
+       -0.894,
+       0.772,
+       1.361,
+       -0.756,
+       -0.689,
+       1.513
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "price": 1.5,
+       "tags": [
+        "y",
+        "z",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 295,
+      "vector": [
+       -0.822,
+       0.85,
+       -0.711,
+       0.436,
+       -1.322,
+       0.49,
+       -1.034,
+       -1.194
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 4,
+       "price": 8.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 200,
+      "vector": [
+       -0.513,
+       1.261,
+       0.346,
+       0.06,
+       0.793,
+       -0.604,
+       1.141,
+       -1.306
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 5,
+       "price": 9.0,
+       "tags": [
+        "z",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 93,
+      "vector": [
+       2.045,
+       0.502,
+       0.225,
+       -2.311,
+       0.048,
+       -0.003,
+       0.739,
+       -1.085
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 0,
+       "price": 1.0
+      }
+     },
+     {
+      "id": 371,
+      "vector": [
+       1.721,
+       -0.15,
+       0.361,
+       -0.548,
+       2.521,
+       -0.539,
+       0.162,
+       1.026
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 5,
+       "note": null,
+       "price": 5.5,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 318,
+      "vector": [
+       2.411,
+       0.096,
+       -0.448,
+       -0.223,
+       0.15,
+       0.699,
+       0.129,
+       -1.012
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 5,
+       "price": 6.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 377,
+      "vector": [
+       0.133,
+       0.245,
+       -0.473,
+       1.011,
+       1.361,
+       -2.291,
+       0.68,
+       0.748
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": true,
+       "level": 1,
+       "note": null,
+       "price": 2.0,
+       "tags": [
+        "y",
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 388,
+      "vector": [
+       1.628,
+       0.899,
+       1.729,
+       1.234,
+       -0.862,
+       -0.449,
+       -0.617,
+       0.659
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 2,
+       "price": 9.5,
+       "tags": [
+        "x",
+        "z",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 108,
+      "vector": [
+       -0.311,
+       -0.866,
+       0.557,
+       1.521,
+       0.135,
+       -0.501,
+       -0.702,
+       -0.135
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 1,
+       "note": null,
+       "price": 3.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 306,
+      "vector": [
+       0.087,
+       0.286,
+       0.796,
+       0.219,
+       -1.887,
+       1.066,
+       3.17,
+       -0.764
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 5,
+       "price": 2.5,
+       "tags": [
+        "y",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 274,
+      "vector": [
+       -1.276,
+       1.413,
+       1.809,
+       0.346,
+       2.151,
+       1.919,
+       1.02,
+       2.604
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 5,
+       "note": null,
+       "price": 7.5,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 156,
+      "vector": [
+       -1.784,
+       1.172,
+       -1.102,
+       -0.705,
+       -0.199,
+       -0.334,
+       -0.019,
+       2.322
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "price": 2.0,
+       "tags": [
+        "z",
+        "x",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 161,
+      "vector": [
+       0.403,
+       -0.414,
+       -0.524,
+       -0.176,
+       -1.688,
+       2.062,
+       -0.734,
+       1.923
+      ],
+      "payload": {
+       "flag": true,
+       "level": 0,
+       "price": 0.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 278,
+      "vector": [
+       -1.387,
+       -0.844,
+       -0.735,
+       0.496,
+       0.812,
+       -1.224,
+       -1.524,
+       -0.132
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 5,
+       "price": 2.5,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 281,
+      "vector": [
+       0.289,
+       0.482,
+       -2.021,
+       1.488,
+       -0.073,
+       0.414,
+       0.542,
+       -0.923
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 0,
+       "price": 4.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 82,
+      "vector": [
+       1.011,
+       1.781,
+       0.466,
+       -0.754,
+       -0.494,
+       0.23,
+       0.197,
+       1.107
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 5,
+       "price": 7.0,
+       "tags": [
+        "y",
+        "w",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 383,
+      "vector": [
+       -0.801,
+       -0.216,
+       0.396,
+       0.113,
+       -0.162,
+       -0.883,
+       -0.445,
+       0.002
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 3,
+       "note": null,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 47,
+      "vector": [
+       1.177,
+       -0.091,
+       1.473,
+       0.784,
+       0.317,
+       0.441,
+       0.2,
+       -0.345
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "note": null,
+       "price": 3.5
+      }
+     },
+     {
+      "id": 159,
+      "vector": [
+       -0.622,
+       1.37,
+       -0.676,
+       1.094,
+       -0.689,
+       0.224,
+       0.765,
+       1.349
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 5,
+       "note": null,
+       "price": 3.5,
+       "tags": [
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 333,
+      "vector": [
+       0.405,
+       -0.839,
+       -1.154,
+       -0.708,
+       0.824,
+       -1.032,
+       0.933,
+       -0.016
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "note": null,
+       "price": 2.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 290,
+      "vector": [
+       -1.709,
+       -0.667,
+       0.452,
+       -0.9,
+       0.244,
+       0.459,
+       -2.258,
+       -2.186
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 0,
+       "note": null,
+       "price": 0.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 245,
+      "vector": [
+       -0.933,
+       -1.626,
+       0.364,
+       -0.132,
+       -0.784,
+       0.172,
+       0.416,
+       -2.041
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 1,
+       "note": null,
+       "price": 1.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 310,
+      "vector": [
+       -1.002,
+       -0.406,
+       1.571,
+       -0.251,
+       1.284,
+       -1.361,
+       -1.223,
+       0.546
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 5,
+       "note": "n2",
+       "price": 2.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 43,
+      "vector": [
+       -0.533,
+       1.403,
+       0.829,
+       -1.051,
+       -1.355,
+       0.93,
+       0.372,
+       0.399
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 4,
+       "note": "n1",
+       "price": 6.0,
+       "tags": [
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 123,
+      "vector": [
+       -1.159,
+       0.312,
+       -1.458,
+       0.375,
+       0.532,
+       -0.763,
+       -0.673,
+       3.318
+      ],
+      "payload": {
+       "dept": "eng",
+       "note": "n1",
+       "price": 3.5,
+       "tags": [
+        "x",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 115,
+      "vector": [
+       0.257,
+       0.087,
+       -1.093,
+       0.626,
+       0.192,
+       0.309,
+       1.242,
+       0.599
+      ],
+      "payload": {
+       "flag": true,
+       "level": 5,
+       "note": null,
+       "price": 5.5,
+       "tags": [
+        "x",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 135,
+      "vector": [
+       2.634,
+       -0.506,
+       -0.724,
+       0.945,
+       -0.837,
+       0.899,
+       -1.189,
+       0.111
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 0,
+       "note": null,
+       "price": 4.0,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 83,
+      "vector": [
+       2.158,
+       0.121,
+       0.467,
+       2.006,
+       0.61,
+       -0.42,
+       -0.117,
+       1.751
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 1,
+       "note": "n1",
+       "price": 10.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 151,
+      "vector": [
+       1.655,
+       1.529,
+       0.146,
+       -0.623,
+       0.393,
+       -1.556,
+       -1.418,
+       -0.713
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 5,
+       "price": 3.0,
+       "tags": [
+        "y",
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 363,
+      "vector": [
+       -0.048,
+       0.577,
+       -2.303,
+       1.839,
+       -0.095,
+       0.84,
+       1.749,
+       0.574
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "price": 5.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 249,
+      "vector": [
+       1.947,
+       -0.328,
+       -1.063,
+       0.063,
+       -0.838,
+       1.607,
+       -1.969,
+       0.549
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 3,
+       "price": 6.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 201,
+      "vector": [
+       0.337,
+       0.457,
+       -0.371,
+       -0.816,
+       -0.146,
+       -1.739,
+       -1.181,
+       -0.5
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 4,
+       "price": 7.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 260,
+      "vector": [
+       -1.06,
+       -0.684,
+       0.476,
+       -2.498,
+       -0.894,
+       -1.69,
+       0.299,
+       0.893
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 4,
+       "price": 6.0,
+       "tags": [
+        "y",
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 113,
+      "vector": [
+       0.097,
+       -1.63,
+       -0.67,
+       -0.774,
+       0.07,
+       1.128,
+       -0.537,
+       1.76
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 4,
+       "price": 5.5,
+       "tags": [
+        "z",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 208,
+      "vector": [
+       0.497,
+       1.409,
+       -0.334,
+       -1.454,
+       2.878,
+       0.128,
+       -0.725,
+       -1.457
+      ],
+      "payload": {
+       "level": 2,
+       "price": 2.5
+      }
+     },
+     {
+      "id": 227,
+      "vector": [
+       -2.241,
+       1.51,
+       0.269,
+       0.111,
+       -0.723,
+       0.466,
+       1.186,
+       -0.92
+      ],
+      "payload": {
+       "flag": false,
+       "level": 2,
+       "price": 5.5,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 19,
+      "vector": [
+       -0.426,
+       -1.679,
+       -1.43,
+       -0.6,
+       0.193,
+       2.221,
+       0.567,
+       0.376
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 4,
+       "note": "n1",
+       "price": 0.5
+      }
+     },
+     {
+      "id": 247,
+      "vector": [
+       0.105,
+       1.059,
+       -0.231,
+       -1.019,
+       -0.694,
+       0.065,
+       0.657,
+       0.655
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 2,
+       "note": null,
+       "tags": [
+        "x",
+        "z",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 117,
+      "vector": [
+       0.317,
+       -0.09,
+       0.786,
+       0.422,
+       1.606,
+       -0.484,
+       0.358,
+       -0.195
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 1,
+       "note": "n2",
+       "price": 9.0
+      }
+     },
+     {
+      "id": 192,
+      "vector": [
+       -0.456,
+       1.141,
+       0.508,
+       -0.29,
+       -0.143,
+       -0.527,
+       0.894,
+       0.344
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "note": "n1",
+       "price": 7.5,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 55,
+      "vector": [
+       0.636,
+       0.182,
+       1.125,
+       1.549,
+       -0.575,
+       -0.518,
+       -0.015,
+       -0.653
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 2,
+       "price": 10.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 58,
+      "vector": [
+       -0.115,
+       1.064,
+       -0.559,
+       -0.925,
+       0.128,
+       0.913,
+       -0.021,
+       -0.979
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "price": 9.0
+      }
+     },
+     {
+      "id": 266,
+      "vector": [
+       0.45,
+       -0.084,
+       -0.405,
+       0.156,
+       0.609,
+       -0.533,
+       0.168,
+       0.521
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 2,
+       "note": null,
+       "price": 5.0,
+       "tags": [
+        "z",
+        "y",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 81,
+      "vector": [
+       -0.865,
+       0.024,
+       -0.363,
+       -0.144,
+       0.82,
+       1.038,
+       0.295,
+       1.341
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": true,
+       "level": 4,
+       "price": 4.0,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 378,
+      "vector": [
+       -0.936,
+       0.798,
+       -0.501,
+       -0.456,
+       1.568,
+       0.99,
+       1.446,
+       1.627
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 4,
+       "price": 9.0
+      }
+     },
+     {
+      "id": 312,
+      "vector": [
+       -2.192,
+       0.987,
+       -0.972,
+       0.991,
+       2.582,
+       0.046,
+       -1.946,
+       0.446
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 1,
+       "price": 1.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 287,
+      "vector": [
+       0.018,
+       1.651,
+       2.325,
+       -0.001,
+       -1.178,
+       -0.958,
+       -1.357,
+       -1.409
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": true,
+       "note": null,
+       "price": 5.0
+      }
+     },
+     {
+      "id": 153,
+      "vector": [
+       -0.425,
+       0.454,
+       -1.096,
+       -0.155,
+       2.986,
+       -1.744,
+       0.692,
+       0.234
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 0,
+       "note": null,
+       "price": 4.0
+      }
+     },
+     {
+      "id": 7,
+      "vector": [
+       -0.182,
+       0.618,
+       -0.357,
+       -0.935,
+       0.266,
+       -0.077,
+       0.592,
+       -1.071
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 4,
+       "note": null,
+       "price": 3.0,
+       "tags": [
+        "x",
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 345,
+      "vector": [
+       -1.125,
+       1.687,
+       -0.02,
+       0.641,
+       -0.568,
+       0.092,
+       0.051,
+       -0.852
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 2,
+       "note": "n2",
+       "price": 0.0,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 147,
+      "vector": [
+       0.662,
+       1.299,
+       0.368,
+       1.127,
+       0.79,
+       -0.108,
+       0.161,
+       -1.044
+      ],
+      "payload": {
+       "flag": true,
+       "level": 2,
+       "note": "n2",
+       "price": 1.5,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 145,
+      "vector": [
+       0.251,
+       0.075,
+       1.383,
+       -1.096,
+       -1.235,
+       0.613,
+       -1.785,
+       0.129
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 0,
+       "price": 1.0
+      }
+     },
+     {
+      "id": 297,
+      "vector": [
+       0.84,
+       -1.524,
+       0.503,
+       0.247,
+       1.161,
+       -0.881,
+       -0.56,
+       -0.775
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 5,
+       "note": null,
+       "price": 3.5,
+       "tags": [
+        "w",
+        "y",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 374,
+      "vector": [
+       -0.923,
+       0.894,
+       0.833,
+       1.863,
+       1.345,
+       -1.315,
+       0.073,
+       0.669
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 3,
+       "price": 1.0
+      }
+     },
+     {
+      "id": 387,
+      "vector": [
+       1.262,
+       -0.29,
+       -1.583,
+       -0.573,
+       -0.949,
+       0.188,
+       0.976,
+       1.304
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 2,
+       "tags": [
+        "w",
+        "y",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 228,
+      "vector": [
+       0.193,
+       0.341,
+       0.56,
+       -0.336,
+       0.757,
+       1.934,
+       -0.951,
+       1.265
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 5,
+       "note": "n2",
+       "price": 5.0,
+       "tags": [
+        "y",
+        "x",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 213,
+      "vector": [
+       0.959,
+       1.118,
+       1.283,
+       3.644,
+       -0.042,
+       0.233,
+       -1.121,
+       0.039
+      ],
+      "payload": {
+       "flag": true,
+       "level": 4,
+       "price": 0.5,
+       "tags": [
+        "y",
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 84,
+      "vector": [
+       0.897,
+       -0.459,
+       -0.806,
+       -0.67,
+       -1.469,
+       2.527,
+       0.465,
+       -1.126
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 2,
+       "tags": [
+        "w",
+        "z",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 396,
+      "vector": [
+       -0.049,
+       0.443,
+       -0.218,
+       -0.305,
+       0.433,
+       -0.951,
+       0.111,
+       -0.834
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 3,
+       "note": "n2",
+       "tags": []
+      }
+     },
+     {
+      "id": 267,
+      "vector": [
+       -1.012,
+       0.511,
+       -0.892,
+       -0.517,
+       0.061,
+       1.1,
+       -0.217,
+       0.685
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 5,
+       "note": null,
+       "price": 5.0,
+       "tags": [
+        "w",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 389,
+      "vector": [
+       -1.416,
+       -1.02,
+       1.715,
+       0.17,
+       -0.285,
+       -1.076,
+       -0.382,
+       0.343
+      ],
+      "payload": {
+       "flag": true,
+       "level": 5,
+       "note": "n2",
+       "price": 0.0
+      }
+     },
+     {
+      "id": 334,
+      "vector": [
+       -0.17,
+       0.489,
+       -0.243,
+       -0.824,
+       2.662,
+       -0.12,
+       -0.018,
+       0.418
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 5,
+       "note": null,
+       "price": 7.0,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 279,
+      "vector": [
+       -0.014,
+       2.459,
+       0.391,
+       0.927,
+       0.291,
+       1.689,
+       1.678,
+       0.091
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 0,
+       "note": "n1",
+       "price": 8.0,
+       "tags": [
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 80,
+      "vector": [
+       -1.131,
+       0.591,
+       -1.903,
+       0.152,
+       1.123,
+       0.244,
+       -0.837,
+       2.226
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 1,
+       "note": "n1",
+       "price": 3.5,
+       "tags": [
+        "y",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 94,
+      "vector": [
+       0.841,
+       -0.908,
+       -1.636,
+       -1.078,
+       1.096,
+       -0.194,
+       0.687,
+       0.089
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 5,
+       "price": 0.0,
+       "tags": [
+        "y",
+        "w",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 44,
+      "vector": [
+       0.582,
+       -0.614,
+       1.613,
+       -0.298,
+       -0.087,
+       0.393,
+       0.799,
+       -0.119
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 5,
+       "note": "n1",
+       "price": 0.5,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 193,
+      "vector": [
+       -0.45,
+       -0.075,
+       2.397,
+       -1.94,
+       0.601,
+       0.253,
+       -1.063,
+       -1.178
+      ],
+      "payload": {
+       "dept": "eng",
+       "level": 4,
+       "note": "n2",
+       "price": 5.0
+      }
+     },
+     {
+      "id": 54,
+      "vector": [
+       -0.658,
+       -1.251,
+       -0.267,
+       0.293,
+       0.207,
+       -1.722,
+       -1.359,
+       1.808
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 0,
+       "price": 2.0,
+       "tags": [
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 322,
+      "vector": [
+       -1.218,
+       -0.714,
+       1.486,
+       -0.718,
+       -0.06,
+       1.1,
+       1.414,
+       0.633
+      ],
+      "payload": {
+       "flag": true,
+       "level": 2,
+       "note": null,
+       "price": 3.0,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 111,
+      "vector": [
+       -0.527,
+       -2.194,
+       -0.552,
+       0.319,
+       -0.345,
+       -0.324,
+       0.548,
+       -0.594
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": false,
+       "level": 3,
+       "price": 4.0,
+       "tags": [
+        "x",
+        "y",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 91,
+      "vector": [
+       -1.463,
+       -0.355,
+       0.109,
+       0.627,
+       -0.178,
+       0.032,
+       -1.023,
+       -0.482
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "level": 2,
+       "price": 7.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 114,
+      "vector": [
+       -0.593,
+       -0.849,
+       -0.332,
+       1.449,
+       -0.455,
+       -0.013,
+       -1.882,
+       0.31
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "price": 1.5,
+       "tags": [
+        "w",
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 262,
+      "vector": [
+       1.304,
+       0.099,
+       0.438,
+       0.519,
+       1.193,
+       -0.105,
+       -0.085,
+       0.913
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 5,
+       "note": "n2",
+       "price": 4.0,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 23,
+      "vector": [
+       -0.475,
+       -0.39,
+       -0.368,
+       0.205,
+       -0.292,
+       1.389,
+       -0.136,
+       -0.704
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 4,
+       "price": 6.0,
+       "tags": [
+        "y"
+       ]
+      }
+     },
+     {
+      "id": 238,
+      "vector": [
+       1.374,
+       1.106,
+       1.867,
+       0.846,
+       -1.045,
+       1.7,
+       0.984,
+       -0.964
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 4,
+       "price": 3.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 300,
+      "vector": [
+       -0.367,
+       -1.414,
+       0.202,
+       -1.085,
+       0.475,
+       -2.328,
+       1.071,
+       1.538
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 3,
+       "tags": [
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 133,
+      "vector": [
+       0.243,
+       -1.337,
+       -0.966,
+       0.671,
+       -2.726,
+       0.629,
+       -1.585,
+       -0.576
+      ],
+      "payload": {
+       "flag": true,
+       "level": 2,
+       "price": 6.5,
+       "tags": [
+        "z",
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 337,
+      "vector": [
+       -0.665,
+       -0.115,
+       0.412,
+       -0.614,
+       0.091,
+       -1.559,
+       -0.074,
+       -1.373
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 1,
+       "price": 2.5
+      }
+     },
+     {
+      "id": 49,
+      "vector": [
+       -0.142,
+       -0.219,
+       -0.004,
+       -0.03,
+       -0.287,
+       0.642,
+       -0.805,
+       -0.116
+      ],
+      "payload": {
+       "flag": false,
+       "price": 7.0,
+       "tags": []
+      }
+     },
+     {
+      "id": 240,
+      "vector": [
+       -0.216,
+       0.695,
+       -0.256,
+       -0.591,
+       1.499,
+       -0.536,
+       -1.504,
+       1.611
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 1,
+       "price": 0.5,
+       "tags": [
+        "w",
+        "x",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 180,
+      "vector": [
+       -0.433,
+       -0.059,
+       -0.186,
+       -0.173,
+       -0.418,
+       -1.791,
+       0.094,
+       2.178
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 2
+      }
+     },
+     {
+      "id": 325,
+      "vector": [
+       0.797,
+       0.248,
+       -0.459,
+       -1.188,
+       -0.902,
+       -0.888,
+       -1.276,
+       1.409
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 4,
+       "price": 4.5,
+       "tags": [
+        "y",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 195,
+      "vector": [
+       -0.021,
+       -0.762,
+       -0.154,
+       1.552,
+       0.678,
+       1.131,
+       -0.737,
+       -1.381
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 4,
+       "tags": []
+      }
+     },
+     {
+      "id": 45,
+      "vector": [
+       0.154,
+       0.344,
+       0.882,
+       -1.334,
+       -0.3,
+       1.662,
+       -1.46,
+       -0.393
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 4,
+       "price": 9.0,
+       "tags": [
+        "z",
+        "x",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 265,
+      "vector": [
+       -0.286,
+       -1.118,
+       0.965,
+       -0.18,
+       -1.354,
+       -0.856,
+       -0.761,
+       1.743
+      ],
+      "payload": {
+       "dept": "ops",
+       "price": 3.0,
+       "tags": [
+        "y",
+        "z"
+       ]
+      }
+     },
+     {
+      "id": 118,
+      "vector": [
+       -0.354,
+       -0.668,
+       1.394,
+       0.317,
+       2.331,
+       -0.497,
+       -1.816,
+       1.457
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "note": "n1",
+       "price": 8.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 137,
+      "vector": [
+       -0.609,
+       -1.195,
+       1.35,
+       0.128,
+       -1.064,
+       -0.304,
+       1.044,
+       0.367
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": true,
+       "level": 1,
+       "note": "n2",
+       "price": 10.0,
+       "tags": [
+        "z",
+        "w",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 75,
+      "vector": [
+       1.602,
+       -0.408,
+       0.538,
+       0.241,
+       -1.506,
+       -0.482,
+       -1.033,
+       2.132
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 2,
+       "price": 1.0,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 67,
+      "vector": [
+       0.508,
+       1.27,
+       0.501,
+       0.648,
+       1.265,
+       -0.444,
+       -0.982,
+       -0.785
+      ],
+      "payload": {
+       "dept": "hr",
+       "level": 0,
+       "note": null,
+       "price": 8.5,
+       "tags": []
+      }
+     },
+     {
+      "id": 273,
+      "vector": [
+       1.128,
+       0.119,
+       -0.764,
+       -1.242,
+       -0.541,
+       0.427,
+       0.044,
+       -0.55
+      ],
+      "payload": {
+       "dept": "ops",
+       "flag": false,
+       "level": 5,
+       "note": "n1",
+       "price": 6.5,
+       "tags": [
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 86,
+      "vector": [
+       0.162,
+       -0.372,
+       -0.832,
+       0.277,
+       -0.516,
+       -0.681,
+       -0.139,
+       -2.006
+      ],
+      "payload": {
+       "dept": "law",
+       "level": 5,
+       "note": "n1",
+       "price": 7.0
+      }
+     },
+     {
+      "id": 233,
+      "vector": [
+       -1.81,
+       -1.944,
+       1.104,
+       0.449,
+       -0.032,
+       0.418,
+       0.711,
+       -2.517
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 5,
+       "note": null,
+       "price": 6.0,
+       "tags": [
+        "y",
+        "z",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 223,
+      "vector": [
+       -1.921,
+       0.106,
+       0.966,
+       0.635,
+       -1.493,
+       -0.089,
+       0.839,
+       -0.109
+      ],
+      "payload": {
+       "dept": "hr",
+       "flag": false,
+       "level": 5,
+       "note": null,
+       "price": 5.5
+      }
+     },
+     {
+      "id": 68,
+      "vector": [
+       0.332,
+       -0.409,
+       -1.613,
+       -1.426,
+       0.505,
+       0.79,
+       -1.198,
+       0.433
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 3,
+       "note": null,
+       "price": 0.5,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 261,
+      "vector": [
+       -0.375,
+       -0.014,
+       0.776,
+       -1.611,
+       -0.629,
+       3.08,
+       -1.324,
+       0.169
+      ],
+      "payload": {
+       "dept": "ops",
+       "level": 5,
+       "note": "n2",
+       "price": 3.0,
+       "tags": [
+        "z",
+        "x"
+       ]
+      }
+     },
+     {
+      "id": 216,
+      "vector": [
+       -1.161,
+       0.838,
+       0.428,
+       -0.784,
+       -0.053,
+       0.516,
+       1.245,
+       0.467
+      ],
+      "payload": {
+       "dept": "law",
+       "flag": true,
+       "price": 6.5,
+       "tags": [
+        "w"
+       ]
+      }
+     },
+     {
+      "id": 313,
+      "vector": [
+       1.347,
+       0.27,
+       1.165,
+       0.448,
+       0.193,
+       0.568,
+       0.573,
+       0.132
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": false,
+       "level": 3,
+       "note": null,
+       "price": 7.0,
+       "tags": [
+        "y",
+        "x"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "kind": "count",
+    "flt": {
+     "bool": {
+      "should": [
+       {
+        "bool": {
+         "must_not": [
+          {
+           "bool": {
+            "must": [
+             {
+              "type": "Match",
+              "key": "tags",
+              "value": "z"
+             }
+            ],
+            "should": [
+             {
+              "type": "Range",
+              "key": "level",
+              "gt": null,
+              "gte": 4,
+              "lt": 5,
+              "lte": null
+             },
+             {
+              "type": "Range",
+              "key": "price",
+              "gt": null,
+              "gte": 9.0,
+              "lt": null,
+              "lte": null
+             },
+             {
+              "type": "Range",
+              "key": "level",
+              "gt": null,
+              "gte": 1,
+              "lt": 2,
+              "lte": null
+             }
+            ]
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    "equiv_of": 1,
+    "rule": "single_or"
+   },
+   {
+    "kind": "delete",
+    "pids": [
+     163
+    ]
+   },
+   {
+    "kind": "rebuild",
+    "m": 4
+   },
+   {
+    "kind": "upsert",
+    "points": [
+     {
+      "id": 58,
+      "vector": [
+       -0.063,
+       0.424,
+       -0.048,
+       0.267,
+       -1.045,
+       0.816,
+       -0.77,
+       -1.248
+      ],
+      "payload": {
+       "dept": "eng",
+       "flag": true,
+       "level": 5,
+       "price": 0.0,
+       "tags": [
+        "x"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "kind": "scroll",
+    "flt": null,
+    "equiv_of": null,
+    "rule": null
+   }
+  ],
+  "message": "scroll returned id 163, which does not exist"
+ },
+ "d3_versions": [
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "bug": false,
+   "server": "1.10.1"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "bug": false,
+   "server": "1.11.5"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "bug": false,
+   "server": "1.12.6"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "bug": false,
+   "server": "1.13.6"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "bug": false,
+   "server": "1.14.0"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "bug": false,
+   "server": "1.14.1"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.15.0"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.15.1"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.15.2"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.15.3"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.15.4"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.15.5"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.16.3"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.17.0"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.17.1"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.18.0"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.18.1"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.18.2"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.18.3"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.19.0"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.19.1"
+  },
+  {
+   "plain": {
+    "scroll": [],
+    "count": 0,
+    "search": []
+   },
+   "indexed": {
+    "scroll": [
+     1,
+     2
+    ],
+    "count": 2,
+    "search": [
+     1,
+     2
+    ]
+   },
+   "bug": true,
+   "server": "1.19.2"
+  }
+ ],
+ "current": {
+  "Dot": {
+   "sequences": 100,
+   "ops": 6004,
+   "findings": 1
+  },
+  "Cosine": {
+   "sequences": 100,
+   "ops": 6009,
+   "findings": 1
+  },
+  "Euclid": {
+   "sequences": 100,
+   "ops": 6004,
+   "findings": 1
+  }
+ },
+ "restart": {
+  "sequences": 40,
+  "restarts": 396,
+  "findings": 0
+ },
+ "optimizer": {
+  "url": "http://localhost:6392",
+  "server_version": "1.19.2",
+  "sequences": 10,
+  "ops_executed": 600,
+  "violations": 0,
+  "optimiser_runs": {
+   "config mismatch:done": 3,
+   "indexing:cancelled": 6,
+   "indexing:done": 18,
+   "merge:cancelled": 3,
+   "merge:done": 12,
+   "vacuum:cancelled": 8,
+   "vacuum:done": 20
+  },
+  "completed": 53,
+  "cancelled": 17,
+  "queries": 236,
+  "queries_by_status": {
+   "yellow": 199,
+   "green": 37
+  },
+  "share_queries_during_optimisation": 0.843
+ },
+ "defects": [
+  {
+   "id": "D1",
+   "title": "Deleted data comes back",
+   "what": "Deletions and overwrites made while an optimisation runs are thrown away when a settings change cancels it. Deleted points return, counts are too high, filters see stale payloads.",
+   "from": "1.10.1",
+   "to": "1.19.0",
+   "fixed": "1.19.1",
+   "fix_ref": "PR #10364",
+   "status": "fixed"
+  },
+  {
+   "id": "D2",
+   "title": "Search silently drops live points",
+   "what": "An exact filtered search misses points that exist while an optimisation is starting; scroll and count still return them.",
+   "from": "1.10.1",
+   "to": "1.18.0",
+   "fixed": "1.18.1",
+   "fix_ref": "fix window contains PR #9116",
+   "status": "fixed"
+  },
+  {
+   "id": "D3",
+   "title": "A must_not rule is ignored when an index exists",
+   "what": "A filter like must: tag=a, must_not: tag=a (matches nothing) returns every point with tag=a once the field has a payload index.",
+   "from": "1.15.0",
+   "to": "1.19.2",
+   "fixed": "not released yet",
+   "fix_ref": "dev branch PR #11075 (10 Oct 2026)",
+   "status": "open"
+  }
+ ]
+}

@@ -203,3 +203,65 @@ def test_local_mode_null_semantics_probe():
     a = QdrantAdapter(":memory:")
     assert a.semantics == {"set_payload_null_deletes": False}
     assert a.probe_null_semantics() is False      # local mode stores null
+
+
+# ------------------------------------------------- replay and reproducers
+def test_ops_json_round_trip():
+    for seed in range(20):
+        for op in StatefulGenerator(seed, n_ops=60, id_pool=60).generate():
+            assert O.to_json(O.from_json(O.to_json(op))) == O.to_json(op)
+
+
+def test_self_checking_reproducer(tmp_path):
+    """A reproducer replays its sequence and compares the last answer with the model.
+    On a correct implementation (local mode) it must report no violation; with a
+    corrupted expectation it must report one."""
+    import subprocess
+    import sys
+    from veccontract.shrink import repro_script
+    ops = StatefulGenerator(3, n_ops=25, id_pool=40).generate()
+    ops = ops[: max(i for i, o in enumerate(ops) if o.kind in ("scroll", "count")) + 1]
+    src = repro_script(ops, 8, "Dot")
+    assert "EXPECTED = " in src
+    good = tmp_path / "good.py"
+    good.write_text(src)
+    p = subprocess.run([sys.executable, "-W", "ignore", str(good), ":memory:", "2"], capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "violated in 0 of 2 runs" in p.stdout
+    bad = tmp_path / "bad.py"
+    bad.write_text(src.replace("EXPECTED = {'kind': 'count', 'value': ", "EXPECTED = {'kind': 'count', 'value': 1000 + ")
+                   .replace("EXPECTED = {'kind': 'scroll', 'value': {", "EXPECTED = {'kind': 'scroll', 'value': {99999: {}, "))
+    p = subprocess.run([sys.executable, "-W", "ignore", str(bad), ":memory:", "1"], capture_output=True, text=True)
+    assert p.returncode == 1 and "VIOLATION" in p.stdout, p.stdout + p.stderr
+
+
+def test_disable_ops_removes_kind():
+    from veccontract.generator import DEFAULT_WEIGHTS
+    w = {k: (0.0 if k == "rebuild" else v) for k, v in DEFAULT_WEIGHTS.items()}
+    for seed in range(10):
+        assert all(o.kind != "rebuild" for o in StatefulGenerator(seed, n_ops=80, weights=w).generate())
+
+
+def test_mr_only_config_detects_self_inconsistency():
+    # F07 (tombstones counted) makes the system disagree with a fresh copy of itself: MR4 must see it
+    st = run_campaign(FaultySystem(["F07_count_includes_tombstones"]), 30, "mr_only", 0, 40, do_shrink=False)
+    assert st.findings and all(f["violation"]["oracle"].startswith("MR") for f in st.findings)
+
+
+@pytest.mark.skipif(not __import__("os").environ.get("VC_QDRANT_BINARY"),
+                    reason="set VC_QDRANT_BINARY to a qdrant binary to test crash-restart")
+def test_managed_crash_restart_keeps_acknowledged_writes():
+    import os
+    from veccontract.adapters.managed import ManagedQdrant
+    from veccontract.adapters.qdrant_adapter import QdrantAdapter
+    srv = ManagedQdrant(os.environ["VC_QDRANT_BINARY"], port=6395)
+    srv.start()
+    try:
+        a = QdrantAdapter(server=srv)
+        ops = [O.Upsert([(i, [float(i), 1.0], {"k": "a"}) for i in range(20)]), O.Delete([3, 4]),
+               O.Restart(), O.Count(None), O.Scroll(None)]
+        r = run_sequence(a, ops, 2, "Dot", stop_at_first=False)
+        assert srv.restarts == 1 and not r.violations, r.violations
+        a.close()
+    finally:
+        srv.stop()

@@ -1,4 +1,6 @@
-# VecContract: Contract-Aware Metamorphic Testing of Stateful Vector Databases
+# VecContract: When Deleted Vectors Come Back
+
+*Contract-aware stateful testing of vector databases*
 
 [![VecContract demo](https://github.com/gaurangp22/research-/actions/workflows/demo.yml/badge.svg)](https://github.com/gaurangp22/research-/actions/workflows/demo.yml)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/gaurangp22/research-)
@@ -19,18 +21,36 @@ short, stand-alone `qdrant-client` script that can be attached to a bug report.
 **Authors:** Gaurang Pant, Shreya Singh and Dr. Deepak, School of Computer Science and Engineering,
 Galgotias University, India. B.Tech capstone project, 2026-27.
 
-## Results so far
+## Results
+
+VecContract found **three real defects in Qdrant**. All three return wrong answers without raising any error.
+
+| Defect | Affected releases | Status |
+|---|---|---|
+| **D1, deleted data comes back.** Deletions made during an optimisation are lost when a configuration change cancels it. Deleted points reappear permanently, surviving restarts and upgrades. | 1.10.1 to 1.19.0 | fixed in 1.19.1 (PR #10364) |
+| **D2, search drops live points.** An exact filtered search misses existing points while an optimisation starts. | 1.10.1 to 1.18.0 | fixed in 1.18.1 (window contains PR #9116) |
+| **D3, an ignored negation.** `must: [tag=a], must_not: [tag=a]` returns every point with tag `a` once `tag` has a payload index. | 1.15.0 to **1.19.2 (latest)** | fixed on the development branch (PR #11075); no release has the fix yet |
 
 | Experiment | Result | Files |
 |---|---|---|
-| 14 seeded faults, 3 runs each | all 14 detected in 42 of 42 runs; failing sequences of about 40 operations shrunk to 2-6 | `results/final_prelim/` |
-| Same budget, random API testing with a crash oracle | 0 of 14 detected | `results/final_prelim/` |
-| `qdrant-client` local mode (independent implementation), 400 sequences | 0 false alarms in 24,025 operations | `results/final_prelim/` |
-| Qdrant 1.19.1 server, 40 sequences, background optimisation forced | 0 violations in 2,403 operations | `results/final_server/` |
-| Background work during server runs | 63 optimisations completed; 78% of queries ran during optimisation | `results/final_optimizer_activity.json` |
-| Documentation gap | `set_payload` with a null value removes the key, while `upsert` and `overwrite_payload` store null; seen in every release from 1.10.1 to 1.19.1 | `results/final_null/` |
+| 12 releases, 40 sequences each | 27-36 of 40 sequences violate a contract on every release up to 1.19.0, none after | `results/versions/`, `results/versions_no_rebuild/` |
+| Release bisection with one client | D1 between 1.19.0 and 1.19.1, D2 between 1.18.0 and 1.18.1 | `results/bisect_fixed_client/`, `results/bisect_no_rebuild/` |
+| Ablation on 1.19.0 | only full VecContract (31/40) and metamorphic relations alone (28/40) find D1; crash oracles find 0 | `results/real_bug/` |
+| Lost deletion after idle, restart, upgrade | still lost in all three | `results/persistence.json` |
+| Qdrant 1.19.2, 300 sequences, 3 distances | D3 found (by MR4/MR5); 18,017 operations | `results/current_*/`, `results/d3_versions.json` |
+| Crash-restart (SIGKILL), 40 sequences on 1.19.2 | 396 restarts, no acknowledged write lost | `results/current_restart/` |
+| 14 seeded faults, 3 runs each | all detected in 42/42 runs; reports of 2-6 operations; random API + crash oracle: 0 | `results/final_prelim/` |
+| Documentation gap | `set_payload` with null removes the key; `upsert` stores null | `results/final_null/` |
 
-`results/README.md` describes every result folder.
+Reproducers for the three defects are in `reproducers/`. `results/README.md` describes every result folder.
+
+## Live dashboard (for demonstrations)
+
+Start Docker Desktop, then double-click **`run_dashboard.bat`** (Windows) or run **`./run_dashboard.sh`**.
+It starts Qdrant 1.19.2 and 1.19.0 in Docker and opens `http://localhost:8765`. The dashboard has four live
+demos: deleted data coming back on 1.19.0, the D3 bug on the latest release, a planted bug being found and
+shrunk, and a stress test. It also has interactive charts of every result. Without Docker, the charts and
+the planted-bug demo still work.
 
 ## Run the demonstration
 
@@ -52,7 +72,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows
 # source .venv/bin/activate        # macOS / Linux
 pip install -e ".[dev]"
-docker compose up -d               # starts Qdrant 1.19.1 on port 6333
+docker compose up -d               # starts Qdrant 1.19.2 (port 6333) and 1.19.0 (port 6335)
 python scripts/demo.py
 ```
 

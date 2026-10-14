@@ -124,7 +124,7 @@ class ReferenceModel:
                 del self.points[i]
         elif isinstance(op, O.CreateIndex):
             self.indexes[op.key] = op.schema
-        elif isinstance(op, O.Rebuild):
+        elif isinstance(op, (O.Rebuild, O.Restart)):
             pass
         else:
             raise TypeError(op)

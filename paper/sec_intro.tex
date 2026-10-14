@@ -1,0 +1,117 @@
+\section{Introduction}
+\label{sec:intro}
+
+Retrieval-augmented generation~\cite{lewis2020rag}, semantic search and
+recommendation all depend on a vector database management system (VDBMS).
+Documents are embedded as high-dimensional vectors, stored with structured
+metadata (the \emph{payload}), and retrieved by similarity, usually under a
+metadata filter~\cite{pan2024survey}. Because exhaustive search does not scale,
+the VDBMS answers queries with approximate nearest-neighbour (ANN) indexes such
+as HNSW~\cite{malkov2020hnsw} and increasingly folds filtering into the index
+itself~\cite{gollapudi2023filtered,patel2024acorn}. When such a system returns
+a deleted document, a stale version of a document, or a document that does not
+satisfy the user's filter, nothing fails: the application simply answers from
+the wrong source.
+
+Silent failures of this kind are the most common VDBMS defects. Wang et
+al.\ classified 321 defects from Milvus, Qdrant, Chroma and Weaviate and found
+that 43.0\% were incorrect-behaviour bugs, against 23.1\% crashes or
+hangs~\cite{wang2025roadmap}; a study of 1{,}671 bug-fix pull requests across
+15 VDBMSs reports that more than half of all symptoms are functional
+failures~\cite{xie2025bugs}. Automated testing has nevertheless concentrated
+on the easier class. VDBFuzz detects crash bugs by
+fuzzing~\cite{wang2026vdbfuzz}, and most other evaluation effort measures
+recall and latency on static datasets~\cite{rashmiks2026eval}.
+
+Two obstacles explain the gap. The first is the \emph{oracle problem}~\cite{barr2015oracle}:
+two correct ANN indexes may return different top-$k$ lists, so a difference
+between a VDBMS and an exact reference, or between two VDBMSs, is not by itself
+a bug, and the VDBMS testing roadmap names this ambiguity as a central open
+challenge~\cite{wang2025roadmap}. The second is \emph{state}. Production
+collections are mutated continuously while the engine reorganises itself in
+the background: Qdrant marks deleted points and vacuums them later, merges small
+segments, rebuilds indexes, and serves reads through proxy segments while an
+optimisation runs~\cite{qdrant_optimizer}. Each transition is a chance for a
+deleted point to return or for a filter to see stale data, and none of them is
+exercised by a benchmark that loads a dataset once and only queries it.
+
+\paragraph*{Key observation} Approximation affects only \emph{which} of the
+true near neighbours an index returns and in what order. Many properties are
+independent of it: a deleted point must never be returned, every result must
+satisfy the filter, a point retrieved by identifier must carry its latest
+payload, counts must be exact, and a search in the engine's documented
+exhaustive mode~\cite{qdrant_search} must agree with brute force. These
+properties admit \emph{exact} oracles, and vendors publish many of them as
+guarantees: Qdrant documents that waited writes are visible, that updates are
+applied in order, that all APIs are idempotent, and that a write in the
+write-ahead log survives a power loss~\cite{qdrant_points,qdrant_optimizer}.
+Testing a system against its own written promises removes most of the
+argument about what ``correct'' means. A contradiction is either an
+implementation defect or a documentation defect, and both are actionable.
+
+\paragraph*{Approach} We present \sys{}, a stateful, contract-aware testing
+approach for VDBMSs. \sys{} generates random but valid sequences of writes
+(insertions, vector and payload updates, filtered deletions, payload-index
+creation, index rebuilds and, optionally, crash-restarts) interleaved with
+filtered queries, and runs each sequence on the system under test and on a
+small reference model that answers every query by brute force. After each
+query it evaluates exact oracles derived from documented contracts; after each
+sequence it evaluates metamorphic relations~\cite{chen2018mt} that compare the
+system with itself under related histories, such as the same history with
+every write repeated, or the system's own final contents loaded into a fresh
+collection. To reach the states where reorganisation bugs live, \sys{}
+configures the engine so that vacuum, merge and re-indexing happen within
+short tests. Every violation is replayed to measure how reliably it
+reproduces, minimised by delta debugging~\cite{zeller2002dd}, and written out
+as a self-checking script for the bug report.
+
+\paragraph*{Results} We applied \sys{} to the latest patch of every minor
+release of Qdrant from 1.10 (July 2024) to 1.19, and to the patch releases
+around the points where results changed, 22 releases in all. It found three
+real defects, all of which return wrong answers without any error:
+\begin{itemize}
+  \item \emph{D1, lost deletions} (1.10.1 to 1.19.0): when collection
+        parameters change during an optimisation, the deletions and overwrites
+        made while it ran are discarded. Deleted points reappear permanently,
+        counts are too high, and filters see stale payloads. On every release
+        up to 1.19.0, between 27 and 36 of 40 random sequences violated a contract.
+  \item \emph{D2, dropped live points} (1.10.1 to 1.18.0): an exact filtered
+        search misses existing points while an optimisation is starting.
+  \item \emph{D3, an ignored negation} (1.15.0 to 1.19.2, the latest
+        release): a \code{must\_not} condition equal to the filter's only
+        positive condition is ignored when the field has a payload index.
+\end{itemize}
+The vendor fixed D1 and D2 in later releases~\cite{qdrant_pr10364,qdrant_pr9116},
+and fixed D3 on its development branch four days before our
+campaign~\cite{qdrant_pr11075}; no release contains that fix yet. We localised
+D1 and D2 without the source code, by bisecting over releases with a fixed
+client and ablating the operation language, and D3 by reducing the failing
+query by hand. Ablations show that D1 is found only when state-aware
+generation, logic oracles and forced background work are combined: random API
+testing with a crash oracle never finds it, and neither does \sys{} without
+its optimiser profile. Crash-restarts of the current release, 396 in total,
+never lost an acknowledged write. On 14 seeded faults \sys{} detects every
+fault in every run with reports of two to six operations, it raises no false
+alarm on an independent implementation of Qdrant's API, and it exposes an
+undocumented divergence in how a null payload value is treated.
+
+\paragraph*{Contributions}
+\begin{itemize}
+  \item A separation of VDBMS correctness properties into
+        approximation-independent properties with exact oracles and a small,
+        explicitly flagged set that needs tolerances, grounded in a catalogue
+        of Qdrant's documented guarantees (Section~\ref{sec:contracts}).
+  \item \sys{}, an open-source stateful tester combining contract oracles over
+        a brute-force model, metamorphic relations over operation histories,
+        forced background reorganisation, optional crash-restarts, and
+        minimisation into self-checking reproducers (Section~\ref{sec:approach}).
+  \item A study across 22 Qdrant releases that finds three real defects,
+        including one in the current release, localises two of them to single
+        upstream fixes by release bisection and operation ablation, shows that a
+        lost deletion survives restarts and upgrades, and quantifies which
+        ingredients of the approach are needed (Sections~\ref{sec:real}
+        and~\ref{sec:current}).
+  \item An evaluation on 14 seeded faults and an independent implementation,
+        covering detection, false alarms, ablation and report size
+        (Section~\ref{sec:seeded}).
+\end{itemize}

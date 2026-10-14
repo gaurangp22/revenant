@@ -35,7 +35,7 @@ def wait_ready(port: int, timeout: float = 60) -> str:
     raise RuntimeError(f"server on {port} did not start")
 
 
-def run_pair(root, sv, cv, out, port, sequences, ops, seed, shrink, extra):
+def run_pair(root, sv, cv, out, port, sequences, ops, seed, shrink, extra, python=None):
     storage = tempfile.mkdtemp(prefix=f"qstore_{sv}_")
     env = dict(os.environ, QDRANT__STORAGE__STORAGE_PATH=storage, QDRANT__SERVICE__HTTP_PORT=str(port),
                QDRANT__SERVICE__GRPC_PORT=str(port + 1), QDRANT__TELEMETRY_DISABLED="true")
@@ -46,7 +46,7 @@ def run_pair(root, sv, cv, out, port, sequences, ops, seed, shrink, extra):
         version = wait_ready(port)
         assert version == sv, (version, sv)
         d = os.path.join(out, sv)
-        cmd = [os.path.join(root, "venv", cv, "bin", "python"), "-m", "veccontract",
+        cmd = [python or os.path.join(root, "venv", cv, "bin", "python"), "-m", "veccontract",
                "--target", f"http://localhost:{port}", "--sequences", str(sequences), "--ops", str(ops),
                "--seed", str(seed), "--null-semantics", "auto", "--out", d] + ([] if shrink else ["--no-shrink"]) + extra
         t = time.time()
@@ -80,14 +80,25 @@ def main():
     ap.add_argument("--port", type=int, default=6380)
     ap.add_argument("--shrink", action="store_true")
     ap.add_argument("--only", nargs="*", default=None, help="server versions to run (default: all in pairs.txt)")
+    ap.add_argument("--servers", nargs="*", default=None,
+                    help="server versions to run with ONE client (--client-python), instead of pairs.txt; "
+                         "used to separate server behaviour from client behaviour")
+    ap.add_argument("--client-python", default=None, help="Python interpreter whose qdrant-client drives every server")
+    ap.add_argument("--pairs", default="pairs.txt", help="pairs file inside --root")
     a, extra = ap.parse_known_args()
     os.makedirs(a.out, exist_ok=True)
-    pairs = [l.split() for l in open(os.path.join(a.root, "pairs.txt")) if l.strip()]
+    if a.servers:
+        cv = subprocess.run([a.client_python, "-c", "import importlib.metadata as m; print(m.version('qdrant-client'))"],
+                            capture_output=True, text=True, check=True).stdout.strip()
+        pairs = [(sv, cv) for sv in a.servers]
+    else:
+        pairs = [l.split() for l in open(os.path.join(a.root, a.pairs)) if l.strip()]
     rows = []
     for sv, cv in pairs:
         if a.only and sv not in a.only:
             continue
-        r = run_pair(a.root, sv, cv, a.out, a.port, a.sequences, a.ops, a.seed, a.shrink, extra)
+        r = run_pair(a.root, sv, cv, a.out, a.port, a.sequences, a.ops, a.seed, a.shrink, extra,
+                     python=a.client_python if a.servers else None)
         rows.append(r)
         print(json.dumps(r), flush=True)
     keys = sorted({k for r in rows for k in r}, key=lambda k: (not k in ("server", "client"), k))

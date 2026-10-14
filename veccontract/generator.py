@@ -32,6 +32,9 @@ DEFAULT_WEIGHTS = {
     "overwrite_payload": 0.04, "delete_payload": 0.04, "delete": 0.08, "delete_filter": 0.04,
     "create_index": 0.03, "rebuild": 0.03,
     "search": 0.20, "count": 0.06, "scroll": 0.06, "retrieve": 0.04,
+    # crash-restart needs a server the harness controls; enabled with --restart-weight.
+    # Kept last with weight 0 so that existing seeds generate the same sequences.
+    "restart": 0.0,
 }
 
 
@@ -161,6 +164,8 @@ class StatefulGenerator(_Base):
             return O.CreateIndex(key, FIELD_SCHEMA[key])
         if k == "rebuild":
             return O.Rebuild(r.choice([4, 8, 16]))
+        if k == "restart":
+            return O.Restart()
         if k == "search":
             if live and r.random() < 0.6:
                 base = np.asarray(model.points[r.choice(live)][0])
@@ -184,7 +189,7 @@ class RandomGenerator(_Base):
     def generate(self) -> List[O.Op]:
         r = self.rng
         pool = list(range(1000))
-        kinds = list(self.weights)
+        kinds = [k for k, w in self.weights.items() if w > 0]
         seq = []
         for _ in range(self.n_ops):
             k = r.choice(kinds)
@@ -201,6 +206,7 @@ class RandomGenerator(_Base):
             elif k == "create_index":
                 key = r.choice(sorted(FIELD_SCHEMA)); op = O.CreateIndex(key, FIELD_SCHEMA[key])
             elif k == "rebuild": op = O.Rebuild(r.choice([4, 8, 16]))
+            elif k == "restart": op = O.Restart()
             elif k == "search": op = O.Search(self.vec(), self.maybe_filter(ids), k=r.randint(1, 10), exact=r.random() < self.p_exact)
             elif k == "count": op = O.Count(self.maybe_filter(ids))
             elif k == "scroll": op = O.Scroll(self.maybe_filter(ids))

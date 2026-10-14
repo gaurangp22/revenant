@@ -1,0 +1,406 @@
+[
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "bug": false,
+  "server": "1.10.1"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "bug": false,
+  "server": "1.11.5"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "bug": false,
+  "server": "1.12.6"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "bug": false,
+  "server": "1.13.6"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "bug": false,
+  "server": "1.14.0"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "bug": false,
+  "server": "1.14.1"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.15.0"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.15.1"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.15.2"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.15.3"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.15.4"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.15.5"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.16.3"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.17.0"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.17.1"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.18.0"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.18.1"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.18.2"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.18.3"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.19.0"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.19.1"
+ },
+ {
+  "plain": {
+   "scroll": [],
+   "count": 0,
+   "search": []
+  },
+  "indexed": {
+   "scroll": [
+    1,
+    2
+   ],
+   "count": 2,
+   "search": [
+    1,
+    2
+   ]
+  },
+  "bug": true,
+  "server": "1.19.2"
+ }
+]

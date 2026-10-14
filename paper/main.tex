@@ -1,0 +1,104 @@
+% When Deleted Vectors Come Back: Contract-Aware Stateful Testing of Vector Databases
+% Target: AST 2027 (IEEE conference template, 10 pages + 2 pages of references, double-blind).
+% Set \anontrue for the review version, \anonfalse for the camera-ready / capstone version.
+\documentclass[10pt,conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newif\ifanon
+\anonfalse
+
+\newcommand{\sys}{\textsc{VecContract}}
+\newcommand{\code}[1]{\texttt{#1}}
+\ifanon
+  \newcommand{\repo}{\url{https://anonymous.4open.science/r/veccontract}}
+\else
+  \newcommand{\repo}{\url{https://github.com/gaurangp22/research-}}
+\fi
+
+\lstdefinestyle{py}{language=Python, basicstyle=\ttfamily\scriptsize, columns=fullflexible,
+  keepspaces=true, numbers=left, numberstyle=\tiny\color{gray}, numbersep=4pt, xleftmargin=1.2em,
+  frame=tb, framerule=0.4pt, showstringspaces=false, commentstyle=\color{gray}, keywordstyle=\bfseries}
+
+\begin{document}
+
+\title{When Deleted Vectors Come Back:\\Contract-Aware Stateful Testing of Vector Databases}
+
+\ifanon
+\author{\IEEEauthorblockN{Anonymous Author(s)}}
+\else
+\author{
+\IEEEauthorblockN{Gaurang Pant}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{Galgotias University}\\
+India}
+\and
+\IEEEauthorblockN{Shreya Singh}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{Galgotias University}\\
+India}
+\and
+\IEEEauthorblockN{Dr.~Deepak}
+\IEEEauthorblockA{\textit{School of Computer Science and Engineering}\\
+\textit{Galgotias University}\\
+India}
+}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Vector database management systems (VDBMSs) store the embeddings behind
+retrieval-augmented generation and semantic search. Their most common defects
+are silent wrong answers, yet automated testing has targeted crashes, partly
+because approximate nearest-neighbour search makes the correct answer hard to
+define. We observe that most VDBMS correctness properties do not depend on
+approximation and that vendors document many of them. We present
+\sys{}, a stateful testing approach that turns documented guarantees into exact
+oracles evaluated against a brute-force reference model, adds metamorphic
+relations over operation histories, forces the engine's background
+reorganisation to run during short tests, and minimises each failure into a
+self-checking reproducer. Applied to 22 releases of Qdrant, \sys{} found three
+real defects, all silent. In releases from 1.10.1 (July 2024) to 1.19.0,
+deletions made during an optimisation were lost when a configuration change
+cancelled it: deleted points reappeared permanently, surviving restarts and
+upgrades. Up to 1.18.0, exact filtered searches dropped live points. From
+1.15.0 to the current release, a negated condition equal to the filter's
+positive condition is ignored on indexed fields. We localised the first two to
+single upstream fixes by release bisection and operation ablation. Ablations
+show that state-aware generation, logic oracles and forced background work are
+all needed; none of the three defects raises an error, and random API testing
+with a crash oracle never detects the first.
+On 14 seeded faults, \sys{} detects every fault in every run with reports of
+two to six operations.
+\end{abstract}
+
+\begin{IEEEkeywords}
+vector databases, metamorphic testing, test oracle, stateful testing,
+model-based testing, approximate nearest neighbour search
+\end{IEEEkeywords}
+
+\input{sec_intro}
+\input{sec_background}
+\input{sec_approach}
+\input{sec_eval_seeded}
+\input{sec_eval_real}
+\input{sec_eval_current}
+\input{sec_discussion}
+\input{sec_threats}
+\input{sec_related}
+\input{sec_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

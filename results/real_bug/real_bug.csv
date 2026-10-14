@@ -1,0 +1,9 @@
+config,server,sequences,ops_executed,valid_op_rate,violating_sequences,first_violating_seed,seconds,oracles,minimised_median,minimised_range,reproduced_3_of_3,reproduced_any,replayed
+vecc,1.19.0,40,1963,1.0,31,0,66.5,MR1:12 MR2:3 MR5:2 O1:4 O2:3 O4:7,,,,,
+no_rebuild,1.19.0,40,2404,1.0,0,,87.9,,,,,,
+no_profile,1.19.0,40,2403,1.0,0,,66.9,,,,,,
+mr_only,1.19.0,40,2403,1.0,28,1,96.6,MR1:24 MR2:3 MR5:1,,,,,
+random_full,1.19.0,40,1723,0.718,0,,10.2,,,,,,
+stateful_crash,1.19.0,40,2403,1.0,0,,18.4,,,,,,
+random_crash,1.19.0,40,1723,0.718,0,,11.4,,,,,,
+vecc_shrink,1.19.0,20,906,1.0,17,0,1055.4,MR1:6 MR2:1 O1:3 O2:1 O4:5 O6:1,6,4-26,13,17,17

@@ -15,7 +15,7 @@ from . import filters as F
 Vec = Tuple[float, ...]
 
 WRITE_KINDS = {"upsert", "update_vector", "set_payload", "set_payload_filter", "overwrite_payload",
-               "delete_payload", "delete", "delete_filter", "create_index", "rebuild"}
+               "delete_payload", "delete", "delete_filter", "create_index", "rebuild", "restart"}
 QUERY_KINDS = {"search", "count", "scroll", "retrieve"}
 
 
@@ -163,6 +163,20 @@ class Rebuild(Op):
 
 
 @dataclass(frozen=True)
+class Restart(Op):
+    """Kill the server process (SIGKILL, no shutdown) and start it again on the
+    same storage. Every write acknowledged before the kill was issued with
+    wait=true, so by the documented durability guarantee (Q10) the logical state
+    must be unchanged. Needs a managed server (see adapters/managed.py)."""
+
+    def __init__(self):
+        object.__setattr__(self, "kind", "restart")
+
+    def ids(self):
+        return None
+
+
+@dataclass(frozen=True)
 class Search(Op):
     vector: Vec = ()
     flt: Any = None
@@ -251,6 +265,8 @@ def to_code(op: Op, coll: str = "c") -> str:
         return f"client.create_payload_index({coll!r}, field_name={op.key!r}, field_schema={op.schema!r}, wait=True)"
     if isinstance(op, Rebuild):
         return f"client.update_collection({coll!r}, hnsw_config=models.HnswConfigDiff(m={op.m}))"
+    if isinstance(op, Restart):
+        return "crash_restart()"
     if isinstance(op, Search):
         return (f"print(client.query_points({coll!r}, query={list(op.vector)!r}, query_filter={fc(op.flt)}, limit={op.k}, "
                 f"search_params=models.SearchParams(exact={op.exact}), with_payload=True).points)")
@@ -279,3 +295,21 @@ def to_json(op: Op) -> dict:
         else:
             d[k] = v
     return d
+
+
+_CLASSES = {"upsert": Upsert, "update_vector": UpdateVector, "set_payload": SetPayload,
+            "set_payload_filter": SetPayloadByFilter, "overwrite_payload": OverwritePayload,
+            "delete_payload": DeletePayload, "delete": Delete, "delete_filter": DeleteByFilter,
+            "create_index": CreateIndex, "rebuild": Rebuild, "restart": Restart, "search": Search, "count": Count,
+            "scroll": Scroll, "retrieve": Retrieve}
+
+
+def from_json(d: dict) -> Op:
+    """Inverse of to_json, used to replay recorded findings."""
+    d = dict(d)
+    kind = d.pop("kind")
+    if "flt" in d:
+        d["flt"] = F.from_json(d["flt"])
+    if kind == "upsert":
+        return Upsert([(p["id"], p["vector"], p["payload"]) for p in d["points"]])
+    return _CLASSES[kind](**d)

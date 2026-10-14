@@ -1,0 +1,100 @@
+\section{Background}
+\label{sec:background}
+
+\subsection{Vector Database Model}
+A VDBMS stores \emph{collections} of \emph{points}. A point has an identifier,
+one or more dense vectors and a JSON-like payload. The core query is a
+$k$-nearest-neighbour search under a distance function, optionally restricted
+by a Boolean filter over payload fields; other queries count, page through
+(\emph{scroll}) or retrieve points by identifier~\cite{pan2024survey}.
+Exhaustive search costs $O(nd)$ per query for $n$ points of dimension $d$, so
+production systems use ANN indexes such as HNSW, a layered proximity graph
+searched greedily~\cite{malkov2020hnsw}. Filters interact with graph indexes,
+because a filter can disconnect the subgraph of qualifying points; this has
+motivated filter-aware index construction~\cite{gollapudi2023filtered,patel2024acorn}.
+In Qdrant, payload indexes speed up filtering and add filter-aware edges to the
+graph when they exist at build time~\cite{qdrant_indexing}.
+
+\subsection{Mutation and Background Reorganisation}
+\label{sec:reorg}
+Updates are not applied in place. In Qdrant, a write is appended to a
+write-ahead log (WAL) and then applied to a \emph{segment}~\cite{qdrant_points}.
+A deleted point is only marked as deleted; a \emph{vacuum} optimiser later
+rewrites segments in which a configurable fraction of points is deleted, a
+\emph{merge} optimiser combines small segments, and an \emph{indexing}
+optimiser builds HNSW and payload indexes once a segment is large
+enough~\cite{qdrant_optimizer}. While a segment is being optimised it is wrapped
+in a \emph{proxy} that keeps it readable; writes that arrive meanwhile go to a
+copy-on-write segment that has priority for retrieval~\cite{qdrant_optimizer},
+and deletions of points in the wrapped segment are recorded on the proxy and
+applied to the optimised segment when it replaces the
+original~\cite{qdrant_pr10364}. Changing a collection's index or optimiser
+parameters, for example the HNSW graph degree $m$, recreates the optimisers,
+which cancels optimisations in flight and schedules new
+ones~\cite{qdrant_pr10364}. Every one of these steps must preserve
+the logical contents of the collection, so the visible state is a function of
+the operation history and of when background work happened to run.
+
+\subsection{Documented Contracts}
+\label{sec:contracts}
+Table~\ref{tab:contracts} lists the guarantees we take from Qdrant's
+documentation as the specification under test. We classify each by the oracle
+it admits: \emph{exact} (E) contracts are checked against the reference model
+with no tolerance, \emph{approximate} (A) contracts involve ANN ranking and need
+a tolerance, and \emph{under-specified} (U) contracts are too vague to falsify
+as written. Of the ten rows, only Q8 depends on approximation, and eight can be
+checked exactly provided the harness records what the system was told and
+when. Q9 marks a place where the documentation is silent and implementations
+disagree (Section~\ref{sec:null}). Under-specification is itself a finding: it
+shows where the behaviour a user relies on is not written down.
+
+\begin{table*}[t]
+\caption{Documented guarantees of Qdrant used as test contracts (paraphrased
+from the cited documentation). Oracle: E = exact, A = approximate, U = under-specified.}
+\label{tab:contracts}
+\centering
+\footnotesize
+\begin{tabular}{@{}lp{8.6cm}p{5.6cm}c@{}}
+\toprule
+ID & Documented guarantee & Test obligation & Oracle\\
+\midrule
+Q1 & A write issued with \code{wait=true} returns only after the update has
+been applied and is visible for search~\cite{qdrant_optimizer}.
+& Reads issued after a waited write reflect it. & E\\
+Q2 & Updates are processed in strict order: each is written to the WAL and
+then applied sequentially~\cite{qdrant_optimizer}.
+& The final state equals the model's state after the same sequence. & E\\
+Q3 & All APIs are idempotent: executing a call several times is equivalent to
+one execution~\cite{qdrant_points}.
+& Repeating every write leaves the state unchanged. & E\\
+Q4 & \code{must} is a conjunction, \code{should} a disjunction and
+\code{must\_not} a conjunction of negations; clauses nest~\cite{qdrant_filtering}.
+& Every result satisfies the filter; equivalent filters select the same points. & E\\
+Q5 & The \code{exact} search parameter bypasses the index and performs a full
+scan~\cite{qdrant_search}.
+& Exact top-$k$ equals brute-force top-$k$ up to ties. & E\\
+Q6 & Payload indexes and HNSW parameters affect performance; filtered queries
+work without an index~\cite{qdrant_indexing}.
+& Creating indexes or rebuilding HNSW does not change exact answers. & E$^{*}$\\
+Q7 & Segments under optimisation remain readable; changes made meanwhile go to
+a copy-on-write segment~\cite{qdrant_optimizer}.
+& Vacuum, merge and re-indexing are invisible: no lost or resurrected points. & E\\
+Q8 & HNSW search returns approximate nearest neighbours~\cite{qdrant_search}.
+& Recall against brute force stays above a threshold. & A\\
+Q9 & Set payload ``sets only the given payload values''; null values are not
+mentioned~\cite{qdrant_payload}.
+& None as written; write paths disagree (Section~\ref{sec:null}). & U\\
+Q10 & Once an operation is in the WAL, the service will not lose it, even if the
+machine loses power~\cite{qdrant_points}.
+& After a crash (SIGKILL) and restart, the state equals the model's. & E\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\footnotesize $^{*}$Q6 is implied by the documentation rather than
+stated outright; we report it separately from explicit guarantees.
+\end{table*}
+
+\subsection{Motivating Example}
+\label{sec:example}
+\input{sec_example}

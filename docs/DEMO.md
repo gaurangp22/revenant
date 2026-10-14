@@ -1,24 +1,26 @@
 # Demo day guide
 
-## Before the panel (do this 30 minutes early)
+## Before the panel (30 minutes early)
 
-1. Open **Docker Desktop** and wait until it says *Engine running*.
-2. Double-click **`run_demo.bat`** (Windows) or run `./run_demo.sh` (macOS/Linux) once. The first run installs
-   everything and downloads the Qdrant database; later runs start in seconds.
-3. Check the last lines show the summary with four rows. If they do, you are ready.
-4. Keep `docs/demo_recorded_output.txt` open in a second window as a backup.
+1. Open **Docker Desktop** and wait for *Engine running*.
+2. Double-click **`run_dashboard.bat`**. The first run installs everything and downloads two Qdrant versions.
+   The browser opens at `http://localhost:8765`; both chips at the top right should be green
+   (*latest: Qdrant 1.19.2*, *old: Qdrant 1.19.0*).
+3. Click each Run button once to warm up, then refresh the page.
 
-## During the demo (about 80 seconds of running)
+## During the demo (about 5 minutes, scroll top to bottom)
 
-Run `run_demo.bat` again (or `python scripts/demo.py` in a terminal where `.venv` is activated) and talk
-through the four steps as they appear.
-
-| Step | What appears | What to say |
+| Section | Click | What to say |
 |---|---|---|
-| 1 | `63 passed` | "Every part of the tool has unit tests: the filter semantics, the reference model, every oracle and the shrinker." |
-| 2 | fault detected, 40 -> 4 operations | "We plant a bug where deleted points come back after an index rebuild. The tool finds it from random operation sequences and shrinks the failing run to the four operations that matter: insert, delete, rebuild, read. That short script is the bug report." |
-| 3 | 600 operations, 0 violations | "Now the real Qdrant engine. We force it to vacuum, merge and re-index during the test; in our measurements 78% of queries ran mid-reorganisation. Every documented guarantee held." |
-| 4 | the side-by-side null example | "Here is what we did find. The same null value is stored by `upsert` but deletes the key with `set_payload`. The documentation never says this, the vendor's own client library behaves differently, and it changes what the `is_null` filter returns. It is in every release from 1.10 to 1.19." |
+| Hero | nothing | "We test vector databases against their own written promises. We found three real bugs in Qdrant, and one of them is still in the latest release." |
+| How it works | nothing (animated) | "The same random operations go to Qdrant and to a brute-force truth model; a judge compares every answer; a failure is shrunk into a short bug report." |
+| Live demo 1 | **Run on Qdrant 1.19.0** | "Six steps our tool found by itself. Point 163 is deleted, then a setting changes during background work... and the deleted point comes back (red square). It stays after the database settles, after a restart and even after an upgrade." Then **Run on 1.19.2**: "Fixed in 1.19.1; every attempt is correct." |
+| Live demo 2 | **Run on the latest Qdrant** | "This filter can never match anything. Without an index Qdrant is right. Add an index, which should only make it faster, and two points come back. Every release since 1.15 has this. The bar shows each release we tested." |
+| Live demo 3 | pick F03, **Plant the bug and hunt** | "Here we know the answer: we plant a bug and watch the tool find it and shrink 25 operations to 2." |
+| Live demo 4 | **Start stress test** | "Live against the latest release: hundreds of checked answers, about 80% of them while Qdrant reorganises itself, zero violations." |
+| Results | hover the bars | "Two years of releases: blue bars vanish at 1.19.1 (bug D1 fixed), orange at 1.18.1 (bug D2 fixed). Removing any ingredient of the tool loses the bug; crash-oriented testing never sees it." |
+
+The terminal version still works: `run_demo.bat` (now five steps, the last one shows bug D3).
 
 ## Questions you will probably get
 
@@ -27,10 +29,10 @@ Most properties do not depend on approximation: a deleted point must never come 
 the filter, and exact-mode search must equal brute force. We check those exactly against a brute-force model,
 and we only treat as a contract what the vendor's own documentation promises.
 
-**"Why didn't you find a real engine bug?"**
-That is itself the result for Qdrant 1.19.1 under heavy background reorganisation. We did find a documentation
-gap, and the tool catches every one of the 14 planted faults, while plain random API testing with a crash
-check catches none of them.
+**"Are these bugs really new?"**
+D1 and D2 were fixed by Qdrant in 1.19.1 and 1.18.1; we rediscovered them from the outside, without the source
+code, and showed D1 survives restarts and upgrades. D3 is in every released version up to today (1.19.2); Qdrant
+fixed it on its development branch four days before our run, but no release contains the fix yet.
 
 **"How is this different from VDBFuzz (ICSE 2026)?"**
 VDBFuzz finds crashes. Our tool finds silent wrong answers, which the bug studies show are the larger class
@@ -41,8 +43,8 @@ Checks that compare the database with itself. Example: a collection that went th
 and rebuilds must answer exactly like a fresh collection loaded with the same final contents.
 
 **"What is next?"**
-Running the same campaign across older Qdrant releases (preliminary runs show many violations before 1.19),
-adding Milvus, and testing asynchronous writes and distributed deployments.
+Adding Milvus and other databases, an oracle for time-bounded consistency levels, and testing asynchronous
+writes and distributed deployments.
 
 ## If something goes wrong
 

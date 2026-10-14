@@ -1,0 +1,24 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Vector databases are tested mostly for speed and crashes, yet their most common
+defects are silent wrong answers. We showed that most of their correctness
+properties do not depend on approximation, that vendors already document many
+of them, and that a stateful tester which checks those documented contracts
+against a brute-force model, checks the system against itself through
+metamorphic relations, and forces background reorganisation to happen during
+short tests, finds the defects that matter. Across 22 Qdrant releases,
+\sys{} found three: deletions lost when an optimisation is cancelled, live
+points dropped from exact searches, and a negation ignored on indexed fields,
+the last still present in the current release. It localised the first two to
+single upstream fixes without access to the source code, and every ingredient
+of the approach was needed to find the first. On the current release,
+hundreds of crash-restarts never lost an acknowledged write, and \sys{}
+exposed an undocumented divergence in null-payload semantics. Next steps are
+adapters for further systems, an oracle for time-bounded consistency levels,
+and testing under asynchronous writes and replication.
+
+\section*{Data Availability}
+\sys{}, the seeded-fault simulator, all experiment scripts, raw results,
+minimised reproducers for the three defects and a live demonstration dashboard
+are available at \repo{}.

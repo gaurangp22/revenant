@@ -1,0 +1,24 @@
+{
+ "url": "http://localhost:6392",
+ "server_version": "1.19.2",
+ "sequences": 10,
+ "ops_executed": 600,
+ "violations": 0,
+ "optimiser_runs": {
+  "config mismatch:done": 3,
+  "indexing:cancelled": 6,
+  "indexing:done": 18,
+  "merge:cancelled": 3,
+  "merge:done": 12,
+  "vacuum:cancelled": 8,
+  "vacuum:done": 20
+ },
+ "completed": 53,
+ "cancelled": 17,
+ "queries": 236,
+ "queries_by_status": {
+  "yellow": 199,
+  "green": 37
+ },
+ "share_queries_during_optimisation": 0.843
+}

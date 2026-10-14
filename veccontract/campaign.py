@@ -10,10 +10,10 @@ from typing import Dict, List, Optional
 from . import ops as O
 from . import reference as R
 from .executor import run_sequence
-from .generator import RandomGenerator, StatefulGenerator
+from .generator import DEFAULT_WEIGHTS, RandomGenerator, StatefulGenerator
 from .metamorphic import check_relations
 from .oracles import ORACLES
-from .shrink import make_predicate, repro_script, shrink
+from .shrink import any_of, make_predicate, repro_script, shrink
 
 # Configurations compared in the evaluation (paper RQ1/RQ3):
 CONFIGS = {
@@ -21,6 +21,7 @@ CONFIGS = {
     "stateful_crash": dict(gen="stateful", oracle="crash", mr=False),  # ablation: no logic oracles
     "random_full":   dict(gen="random",   oracle="full",  mr=False),  # ablation: no state-aware generation
     "random_crash":  dict(gen="random",   oracle="crash", mr=False),  # baseline: random API testing + crash oracle
+    "mr_only":       dict(gen="stateful", oracle="crash", mr=True),   # ablation: metamorphic relations, no model oracles
 }
 
 
@@ -50,9 +51,11 @@ class CampaignStats:
 def run_campaign(system, n_sequences: int, config: str = "vecc", seed0: int = 0, n_ops: int = 40, dim: int = 8,
                  distance: str = "Dot", id_pool: int = 60, do_shrink: bool = True, stop_after_first: bool = False,
                  out_dir: Optional[str] = None, server_url: str = "http://localhost:6333", log_every: int = 0,
-                 init_points=(15, 30), null_semantics: str = "declared") -> CampaignStats:
+                 init_points=(15, 30), null_semantics: str = "declared", disable_ops=(),
+                 weight_overrides: Optional[Dict[str, float]] = None) -> CampaignStats:
     """null_semantics: "declared" (the adapter's `semantics`), "auto" (probe the target),
-    "delete" or "store" (forced). The value used and the observed one go into summary.json."""
+    "delete" or "store" (forced). The value used and the observed one go into summary.json.
+    disable_ops: operation kinds the generator must not produce (for ablations)."""
     observed = system.probe_null_semantics() if hasattr(system, "probe_null_semantics") else None
     if null_semantics == "declared":
         modelled = bool(getattr(system, "semantics", {}).get("set_payload_null_deletes", False))
@@ -67,20 +70,26 @@ def run_campaign(system, n_sequences: int, config: str = "vecc", seed0: int = 0,
         st = _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_pool, do_shrink,
                            stop_after_first, out_dir, server_url, log_every, init_points,
                            meta={"null_semantics": {"mode": null_semantics, "modelled_deletes": modelled,
-                                                    "observed_deletes": observed}})
+                                                    "observed_deletes": observed},
+                                 "disabled_ops": sorted(disable_ops), "weight_overrides": weight_overrides or {}},
+                           weights={k: (0.0 if k in disable_ops else (weight_overrides or {}).get(k, w))
+                                    for k, w in DEFAULT_WEIGHTS.items()})
     finally:
         R.configure(**prev)
     return st
 
 
 def _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_pool, do_shrink,
-                  stop_after_first, out_dir, server_url, log_every, init_points, meta) -> CampaignStats:
+                  stop_after_first, out_dir, server_url, log_every, init_points, meta, weights=None) -> CampaignStats:
     cfg = CONFIGS[config]
     Gen = StatefulGenerator if cfg["gen"] == "stateful" else RandomGenerator
     st = CampaignStats(meta=meta)
+    # a server's background work makes some failures intermittent: let the shrinker retry once
+    shrink_attempts = 2 if str(server_url).startswith("http") else 1
     t0 = time.time()
     for s in range(seed0, seed0 + n_sequences):
-        ops = Gen(s, dim=dim, distance=distance, n_ops=n_ops, id_pool=id_pool, init_points=init_points).generate()
+        ops = Gen(s, dim=dim, distance=distance, n_ops=n_ops, id_pool=id_pool, init_points=init_points,
+                  weights=weights).generate()
         r = run_sequence(system, ops, dim, distance, oracle_mode=cfg["oracle"])
         st.sequences += 1
         st.ops_generated += len(ops)
@@ -100,7 +109,7 @@ def _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_p
         if viol is not None:
             finding = {"seed": s, "config": config, "violation": viol.to_json(), "original_len": len(ops)}
             if do_shrink and not viol.details.get("sequence_level"):
-                pred = make_predicate(system, dim, distance, viol.oracle)
+                pred = make_predicate(system, dim, distance, viol.oracle, attempts=shrink_attempts)
                 prefix = ops[: viol.step + 1]
                 # REVIEW FIX: on a real server, failures can depend on background
                 # optimiser timing. Record reproducibility instead of crashing.
@@ -123,10 +132,18 @@ def _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_p
                                                        f"Observed on the minimised sequence: {msg}")
             elif do_shrink and viol.details.get("sequence_level"):
                 name = viol.oracle
-                pred = lambda cand: any(v.oracle == name for v in
-                                        check_relations(system, cand, dim, distance, seed=s, id_pool=id_pool, relations=(name,)))
+                pred1 = lambda cand: any(v.oracle == name for v in
+                                         check_relations(system, cand, dim, distance, seed=s, id_pool=id_pool, relations=(name,)))
                 writes = [o for o in ops if o.is_write]
-                small = shrink(writes, pred) if pred(writes) else writes
+                reps = sum(1 for _ in range(3) if pred1(writes))
+                finding["reproduced_of_3"] = reps
+                finding["flaky"] = reps < 3
+                small = writes
+                if reps:
+                    try:
+                        small = shrink(writes, any_of(pred1, shrink_attempts))
+                    except AssertionError:
+                        small = writes
                 finding["minimised_len"] = len(small)
                 finding["minimised"] = [O.to_json(o) for o in small]
                 finding["repro"] = repro_script(small, dim, distance, server_url,

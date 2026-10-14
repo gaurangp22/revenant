@@ -1,0 +1,142 @@
+\subsection{Real Defects Across Releases (RQ5)}
+\label{sec:real}
+
+\paragraph*{Setup} We ran the same campaign, 40 sequences of 60 operations
+with seeds 0--39 and the stress profile, against the latest patch of every
+minor release of Qdrant from 1.10 to 1.19, each driven by the latest
+\code{qdrant-client} of the same minor version, and added 1.19.0 and 1.19.2
+(no client exists for either, so they use client 1.19.1). Each campaign
+started a fresh server on an empty storage directory. The reference model's
+null-payload setting was probed from each server before its campaign
+(Section~\ref{sec:null}); every release removed the key. We then repeated the
+study without the index-rebuild operation. The two studies executed 51{,}325
+operations.
+
+\begin{table}[t]
+\caption{Historical study: sequences (of 40) that violated a contract on each
+release, with all operations and without the index rebuild.}
+\label{tab:history}
+\centering
+\footnotesize
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Server & Client & All & No rebuild & Most frequent oracles (all ops)\\
+\midrule
+1.10.1 & 1.10.1 & 36 & 22 & MR1, O4, O1, O5, O2, E1\\
+1.11.5 & 1.11.3 & 35 & 24 & MR1, O1, O4, O2, O5\\
+1.12.6 & 1.12.2 & 34 & 15 & MR1, O1, O4, O5, O2\\
+1.13.6 & 1.13.3 & 35 & 16 & MR1, O4, O1, O5, O2\\
+1.14.1 & 1.14.3 & 32 & 20 & MR1, O2, O4, O1, MR5\\
+1.15.5 & 1.15.1 & 28 & 11 & MR1, O1, O4, O5, O2\\
+1.16.3 & 1.16.2 & 36 & 21 & O4, MR1, O2, O1, O5\\
+1.17.1 & 1.17.1 & 35 & 19 & O1, O4, MR1, O2\\
+1.18.3 & 1.18.0 & 34 & 0  & MR1, O2, O1, O4\\
+1.19.0 & 1.19.1 & 27 & 0  & MR1, O4, O1, O2\\
+1.19.1 & 1.19.1 & 0  & 0  & --\\
+1.19.2 & 1.19.1 & 0  & 0  & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_versions.pdf}
+\caption{Share of violating sequences per Qdrant release (40 sequences each),
+with all operations and without the index-rebuild operation.}
+\label{fig:versions}
+\end{figure}
+
+\paragraph*{Results} Table~\ref{tab:history} and Fig.~\ref{fig:versions} show
+two boundaries. With all operations, between 27 and 36 of the 40 sequences
+violated an exact contract on every release up to and including 1.19.0, and
+none did on 1.19.1 or 1.19.2. Without the rebuild operation, between 11 and 24
+sequences still failed up to 1.17.1, and none did from 1.18.3 on. Violations
+were spread over every kind of check: resurrected points (O1), filter
+violations (O2), wrong counts (O4), wrong exact top-$k$ (O5) and the
+idempotence, order and index-transparency relations. We now show that the
+first boundary is one defect, D1, and the second another, D2.
+
+\paragraph*{Client or server?} The violations could come from client and
+server versions changing together. We re-ran nine releases, from 1.17.0 to
+1.19.2, all with client 1.19.1. With all operations, 34 to 37 of 40 sequences
+violated a contract on 1.17.0 to 1.18.3, 29 on 1.19.0, and none on 1.19.1 or
+1.19.2. Without the rebuild, 19 to 23 violated on 1.17.0 to 1.18.0 and none
+from 1.18.1 on. Both boundaries are properties of the server, and they lie
+between 1.19.0 and 1.19.1 (D1) and between 1.18.0 and 1.18.1 (D2).
+
+\paragraph*{D1: lost deletions} Minimised sequences (Listing~\ref{lst:repro})
+share a pattern: a batch insert that starts an indexing optimisation,
+deletions or payload updates while it runs, and an index rebuild (a change of
+$m$) before it finishes. Removing the rebuild operation removes every
+violation on 1.18.3 and later. Of the 220 commits between 1.19.0 and 1.19.1,
+one matches the pattern: pull request \#10364, ``Fix proxied changes dropped
+when an optimization fails''~\cite{qdrant_pr10364}. It states that when
+\code{update\_collection} recreates the optimisers while an optimisation is in
+flight, the proxies are unwrapped without first applying the deletions and
+index changes recorded on them, so ``every point deleted or overwritten during
+the optimization kept its pre-optimization copy live next to the new copy in
+the write segment, and reads saw both: counts too high, scroll and search
+returning the stale copy''. These are the violations we observe: resurrected
+points (O1), counts that are too high (O4), stale payloads that no longer
+satisfy the filter (O2) and stale vectors in exact top-$k$ (O5). The relations
+fire for the same reason, because replaying a history twice (MR1) or in another
+order (MR2) changes which optimisation a rebuild interrupts. The unexpected
+errors on 1.10.1 and 1.11.5 (a payload update by filter rejected with ``No
+point with id 10 found'') also vanish without the rebuild.
+
+\paragraph*{D1 is permanent} We replayed the sequence of
+Listing~\ref{lst:repro} on 1.19.0 until it failed (on the first attempt), then
+waited until the collection was idle, restarted the server, and finally started
+1.19.2 on the same storage. After each step the deleted point was still
+returned and the count was still 163 instead of 162. Once a deletion is lost,
+neither the end of the optimisation, a restart nor an upgrade to a fixed
+release brings it back.
+
+\paragraph*{D2: dropped live points} Without the rebuild, the violations on
+1.10.1 to 1.18.0 are almost all in exact searches: O5 and the search probes of
+MR1, MR2 and MR5 (one count violation on 1.14.1). In each O5 case we inspected,
+a point that exists and matches the filter is missing from the exact top-$k$
+and the next-best point takes its place, while scroll and count return the
+missing point. The window 1.18.0 to 1.18.1 contains pull request \#9116, ``Fix
+proxy deleted\_mask race dropping live points from filtered
+search''~\cite{qdrant_pr9116}, whose description matches this symptom: a
+snapshot of the deleted-points mask taken too early when an optimisation
+starts makes the exact search path treat points inserted in that window as
+deleted. D2 is harder to reproduce than D1. On 1.18.0, 6 of 20 sequences
+violated a contract, only two of them reproduced on replay (one of three
+replays each), and they shrank to 12 and 17 operations.
+
+\paragraph*{What finds D1?} Table~\ref{tab:ablation} repeats the campaign on
+1.19.0, the last release with D1, with one ingredient removed at a time, on
+the same seeds. Removing the rebuild operation, the optimiser profile, the
+state-aware generator or the logic oracles each reduces detection to zero.
+Random API testing with a crash oracle, the configuration closest to
+crash-oriented fuzzing, never sees the defect: the server never crashes or
+returns an error. The metamorphic relations alone, with no reference model,
+detect it in 28 of 40 sequences.
+
+\begin{table}[t]
+\caption{Ablation on Qdrant 1.19.0: sequences (of 40, same seeds) in which D1
+was detected.}
+\label{tab:ablation}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Configuration & Detected\\
+\midrule
+\sys{} (full) & 31\\
+Metamorphic relations only (no reference model) & 28\\
+Without the index-rebuild operation & 0\\
+Without the optimiser stress profile & 0\\
+State-unaware generator, all oracles & 0\\
+Stateful generator, crash oracle only & 0\\
+Random API, crash oracle & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{Reports} With minimisation enabled on 1.19.0, 17 of 20 sequences
+violated a contract. All 17 reproduced when replayed (13 in three of three
+replays, two in two, two in one), and they shrank to between 3 and 26
+operations, median 5; 15 of the 17 reports have at most eight operations.

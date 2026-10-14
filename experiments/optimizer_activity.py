@@ -58,7 +58,22 @@ def main():
     ap.add_argument("--sequences", type=int, default=10)
     ap.add_argument("--seed", type=int, default=100)
     ap.add_argument("--out", default="results/optimizer_activity.json")
+    ap.add_argument("--server-binary", default=None, help="start this qdrant binary instead of using --url")
     a = ap.parse_args()
+    srv = None
+    if a.server_binary:
+        from veccontract.adapters.managed import ManagedQdrant
+        srv = ManagedQdrant(a.server_binary, port=6392)
+        srv.start()
+        a.url = srv.url
+    try:
+        run(a)
+    finally:
+        if srv:
+            srv.stop()
+
+
+def run(a):
     R.configure(set_payload_null_deletes=True)   # server's declared semantics
     runs, statuses, violations, ops = collections.Counter(), collections.Counter(), 0, 0
     for s in range(a.seed, a.seed + a.sequences):

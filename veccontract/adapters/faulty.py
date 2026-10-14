@@ -168,6 +168,8 @@ class FaultySystem:
             self._rebuild_event()
         elif isinstance(op, O.Rebuild):
             self._rebuild_event()
+        elif isinstance(op, O.Restart):
+            pass    # the simulator has no durability faults
         else:
             raise TypeError(op)
 

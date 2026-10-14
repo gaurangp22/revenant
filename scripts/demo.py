@@ -8,6 +8,9 @@ Step 2  a seeded fault (deleted points reappear after a rebuild) is detected and
         shrunk to a short, stand-alone bug report
 Step 3  the real Qdrant server is tested under forced background reorganisation
 Step 4  the documentation gap: set_payload with a null value removes the key
+Step 5  bug D3 in the latest release: a must_not condition is ignored once the field is indexed
+
+For the visual version of this demonstration run:  python scripts/dashboard.py
 """
 from __future__ import annotations
 
@@ -156,7 +159,36 @@ def main():
     removed = show_null_behaviour(a.url)
     SUMMARY.append(("4", "documentation gap (null value)",
                     f"{len(f)} violations, one cause; key removed = {removed}"))
+
+    banner(5, f"bug D3 in Qdrant {version}: an impossible filter returns data")
+    bug = show_must_not(a.url)
+    SUMMARY.append(("5", "D3: must_not ignored with an index", "BUG present" if bug else "correct (fixed release)"))
     return finish()
+
+
+def show_must_not(url):
+    """must: tag=a AND must_not: tag=a can never match; with a payload index Qdrant 1.15.0-1.19.2 returns points."""
+    warnings.simplefilter("ignore")
+    from qdrant_client import QdrantClient, models as m
+    c, n = QdrantClient(url=url), "vc_demo_must_not"
+    M = lambda k, x: m.FieldCondition(key=k, match=m.MatchValue(value=x))
+    flt = m.Filter(must=[M("tag", "a")], must_not=[M("tag", "a")])
+    if c.collection_exists(n):
+        c.delete_collection(n)
+    c.create_collection(n, vectors_config=m.VectorParams(size=2, distance=m.Distance.DOT))
+    c.upsert(n, points=[m.PointStruct(id=i, vector=[1.0, float(i)], payload={"tag": t})
+                        for i, t in [(1, "a"), (2, "a"), (3, "b")]], wait=True)
+    print('  points: 1 (tag a), 2 (tag a), 3 (tag b);  filter: must tag == "a"  AND  must_not tag == "a"')
+    got = []
+    for indexed in (False, True):
+        if indexed:
+            c.create_payload_index(n, "tag", m.PayloadSchemaType.KEYWORD, wait=True)
+        ids = sorted(int(p.id) for p in c.scroll(n, scroll_filter=flt)[0])
+        got.append(ids)
+        print(f"    {'with a payload index   ' if indexed else 'without a payload index'} -> {ids}"
+              + ("" if not ids else "     <-- must be empty"))
+    c.delete_collection(n)
+    return bool(got[1])
 
 
 def finish():
