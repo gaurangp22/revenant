@@ -63,8 +63,8 @@ with a null value \emph{removes} the key, whereas \code{upsert} and
 \code{overwrite\_payload} store null, and the local mode of
 \code{qdrant-client} stores null in all three. The difference is observable
 through filters: \code{is\_null} matches a point after an upsert but not after
-a set-payload. The documentation describes set payload only as setting ``the
-given payload values''~\cite{qdrant_payload}. The behaviour matches JSON
+a set-payload. The documentation says only that set payload writes the supplied
+values~\cite{qdrant_payload} and is silent about null. The behaviour matches JSON
 merge-patch semantics, and every release from 1.10.1 to 1.19.2 shows it, so
 it is most likely intended. We therefore classify it as an under-specified
 contract (Q9) rather than a defect: two write paths of the same server, and

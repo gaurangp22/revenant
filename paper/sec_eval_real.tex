@@ -69,14 +69,15 @@ share a pattern: a batch insert that starts an indexing optimisation,
 deletions or payload updates while it runs, and an index rebuild (a change of
 $m$) before it finishes. Removing the rebuild operation removes every
 violation on 1.18.3 and later. Of the 220 commits between 1.19.0 and 1.19.1,
-one matches the pattern: pull request \#10364, ``Fix proxied changes dropped
-when an optimization fails''~\cite{qdrant_pr10364}. It states that when
+one matches the pattern: pull request \#10364~\cite{qdrant_pr10364}, which
+repairs the loss of proxied changes when an optimisation fails. Its description
+explains that when
 \code{update\_collection} recreates the optimisers while an optimisation is in
 flight, the proxies are unwrapped without first applying the deletions and
-index changes recorded on them, so ``every point deleted or overwritten during
-the optimization kept its pre-optimization copy live next to the new copy in
-the write segment, and reads saw both: counts too high, scroll and search
-returning the stale copy''. These are the violations we observe: resurrected
+index changes recorded on them. As a result, any point that was deleted or
+rewritten while the optimisation ran keeps its older copy visible beside the
+newer one, so reads return both: counts grow, and scroll and search can return
+the outdated copy. These are the violations we observe: resurrected
 points (O1), counts that are too high (O4), stale payloads that no longer
 satisfy the filter (O2) and stale vectors in exact top-$k$ (O5). The relations
 fire for the same reason, because replaying a history twice (MR1) or in another
@@ -97,9 +98,9 @@ release brings it back.
 MR1, MR2 and MR5 (one count violation on 1.14.1). In each O5 case we inspected,
 a point that exists and matches the filter is missing from the exact top-$k$
 and the next-best point takes its place, while scroll and count return the
-missing point. The window 1.18.0 to 1.18.1 contains pull request \#9116, ``Fix
-proxy deleted\_mask race dropping live points from filtered
-search''~\cite{qdrant_pr9116}, whose description matches this symptom: a
+missing point. The window 1.18.0 to 1.18.1 contains pull request \#9116~\cite{qdrant_pr9116}, which fixes a race in
+the proxy's deleted-points mask that removed live points from filtered search.
+Its description matches this symptom: a
 snapshot of the deleted-points mask taken too early when an optimisation
 starts makes the exact search path treat points inserted in that window as
 deleted. D2 is harder to reproduce than D1. On 1.18.0, 6 of 20 sequences

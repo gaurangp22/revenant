@@ -47,7 +47,7 @@ Milvus, for example, documents four consistency levels with distinct
 visibility promises~\cite{milvus_consistency}. Three of them translate into
 exact obligations (the latest data for \emph{Strong}, read-your-writes for
 \emph{Session}, convergence after quiescence for \emph{Eventually}), while the
-default level, \emph{Bounded}, allows inconsistency ``during a certain period
-of time'' without stating a bound, an under-specified contract in our
+default level, \emph{Bounded}, tolerates stale reads for some period whose
+length the documentation never states, an under-specified contract in our
 terminology. Testing these levels requires an oracle that is aware of time,
 which we leave to future work together with a Milvus adapter.

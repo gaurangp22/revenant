@@ -39,6 +39,11 @@ from veccontract.reference import ReferenceModel                  # noqa: E402
 from veccontract.shrink import make_predicate, shrink             # noqa: E402
 
 HERE = os.path.join(ROOT, "scripts", "dashboard")
+WEB = os.path.join(ROOT, "web", "out")          # built Next.js dashboard (npm run build in web/)
+MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript", ".css": "text/css",
+        ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg", ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
+        ".txt": "text/plain; charset=utf-8", ".map": "application/json", ".webp": "image/webp"}
 TARGETS = {"new": os.environ.get("QDRANT_URL", "http://localhost:6333"),
            "old": os.environ.get("QDRANT_OLD_URL", "http://localhost:6335")}
 LOCK = threading.Lock()          # one live demo at a time: they are timing-sensitive
@@ -260,8 +265,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
-        if u.path in ("/", "/index.html"):
+        if u.path in ("/classic", "/classic/") or (u.path in ("/", "/index.html") and not os.path.isdir(WEB)):
             return self._send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
+        if os.path.isdir(WEB) and not u.path.startswith("/api/") and u.path != "/data.json":
+            rel = u.path.lstrip("/") or "index.html"
+            for cand in (rel, rel + ".html", os.path.join(rel, "index.html")):
+                f = os.path.normpath(os.path.join(WEB, cand))
+                if f.startswith(WEB) and os.path.isfile(f):
+                    return self._send(200, open(f, "rb").read(), MIME.get(os.path.splitext(f)[1], "application/octet-stream"))
         if u.path == "/data.json":
             return self._send(200, open(os.path.join(HERE, "data.json"), "rb").read(), "application/json")
         if u.path == "/api/status":

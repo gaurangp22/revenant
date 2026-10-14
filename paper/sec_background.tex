@@ -81,7 +81,7 @@ a copy-on-write segment~\cite{qdrant_optimizer}.
 & Vacuum, merge and re-indexing are invisible: no lost or resurrected points. & E\\
 Q8 & HNSW search returns approximate nearest neighbours~\cite{qdrant_search}.
 & Recall against brute force stays above a threshold. & A\\
-Q9 & Set payload ``sets only the given payload values''; null values are not
+Q9 & Set payload writes only the supplied payload values; null values are not
 mentioned~\cite{qdrant_payload}.
 & None as written; write paths disagree (Section~\ref{sec:null}). & U\\
 Q10 & Once an operation is in the WAL, the service will not lose it, even if the
