@@ -29,7 +29,12 @@ class ManagedQdrant:
 
     @property
     def url(self) -> str:
-        return f"http://localhost:{self.port}"
+        return f"http://127.0.0.1:{self.port}"
+
+    def _get(self, path: str, timeout: float = 2.0):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        req = urllib.request.Request(self.url + path, headers={"Host": f"127.0.0.1:{self.port}"})
+        return opener.open(req, timeout=timeout)
 
     def _env(self):
         return dict(os.environ, QDRANT__STORAGE__STORAGE_PATH=os.path.join(self.storage, "data"),
@@ -46,7 +51,7 @@ class ManagedQdrant:
             if self.proc.poll() is not None:
                 raise RuntimeError(f"qdrant exited with {self.proc.returncode}; see {self.log_path}")
             try:
-                self.version = json.load(urllib.request.urlopen(self.url + "/", timeout=2))["version"]
+                self.version = json.load(self._get("/", timeout=2))["version"]
                 return self.version
             except Exception:
                 time.sleep(0.2)
@@ -57,9 +62,9 @@ class ManagedQdrant:
         t0 = time.time()
         while time.time() - t0 < timeout:
             try:
-                cols = json.load(urllib.request.urlopen(self.url + "/collections", timeout=2))["result"]["collections"]
+                cols = json.load(self._get("/collections", timeout=2))["result"]["collections"]
                 for c in cols:
-                    urllib.request.urlopen(f"{self.url}/collections/{c['name']}", timeout=2).read()
+                    self._get(f"/collections/{c['name']}", timeout=2).read()
                 return
             except Exception:
                 time.sleep(0.2)
@@ -67,7 +72,10 @@ class ManagedQdrant:
 
     def kill(self) -> None:
         if self.proc and self.proc.poll() is None:
-            self.proc.send_signal(signal.SIGKILL)
+            if hasattr(signal, "SIGKILL"):
+                self.proc.send_signal(signal.SIGKILL)
+            else:
+                self.proc.kill()  # Windows TerminateProcess: immediate hard kill, no shutdown/flush
             self.proc.wait(timeout=30)
 
     def crash_restart(self) -> None:

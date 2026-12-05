@@ -7,3 +7,11 @@ __pycache__/
 results/demo/
 *.log
 .DS_Store
+
+# LaTeX build files
+*.aux
+*.blg
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls

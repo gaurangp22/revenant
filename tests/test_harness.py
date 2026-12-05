@@ -7,7 +7,7 @@ import pytest
 
 from veccontract import filters as F
 from veccontract import ops as O
-from veccontract.adapters.faulty import FAULTS, FaultySystem
+from veccontract.adapters.faulty import FAULTS, FAULTS_14, FaultySystem
 from veccontract.campaign import run_campaign
 from veccontract.executor import run_sequence
 from veccontract.generator import StatefulGenerator
@@ -84,10 +84,31 @@ def test_no_false_positives_on_correct_system():
     assert st.findings == []
 
 
-@pytest.mark.parametrize("fault", sorted(FAULTS))
+@pytest.mark.parametrize("fault", sorted(FAULTS_14))
 def test_every_seeded_fault_is_detected(fault):
     st = run_campaign(FaultySystem([fault]), 80, "vecc", n_ops=40, stop_after_first=True, do_shrink=False)
     assert st.findings, fault
+
+
+@pytest.mark.parametrize("fault,dist,w_over", [
+    ("F15_indexed_contradiction_skip", "Dot", None),
+    ("F16_compaction_resurrects_filter_deletes", "Dot", None),
+    ("F17_restart_drops_unflushed", "Dot", {"restart": 0.08}),
+    ("F18_indexed_range_lte_as_lt", "Dot", None),
+    ("F19_update_vector_skips_cosine_norm", "Cosine", None),
+    ("F20_delete_payload_leaves_stale_index", "Dot", None),
+])
+def test_extended_faults_v2_detected(fault, dist, w_over):
+    st = run_campaign(FaultySystem([fault]), 60, "vecc_v2", n_ops=40, distance=dist,
+                      stop_after_first=True, do_shrink=False, weight_overrides=w_over)
+    assert st.findings, fault
+
+
+def test_mr6_algebraic_laws_catches_d3_class_immediately():
+    # F15 mirrors Qdrant D3: MR6 catches it directly on the first sequence with an indexed field
+    st = run_campaign(FaultySystem(["F15_indexed_contradiction_skip"]), 20, "mr_only", n_ops=40,
+                      stop_after_first=True, do_shrink=False)
+    assert st.findings and st.findings[0]["violation"]["oracle"] in ("MR6_algebraic_laws", "MR5_index_transparency", "MR4_fresh_rebuild")
 
 
 def test_shrinker_produces_small_failing_sequence():

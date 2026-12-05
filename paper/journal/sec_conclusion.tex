@@ -1,0 +1,29 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+Vector databases are usually benchmarked for recall and latency and fuzzed for
+crashes, yet their most common production defects are silent wrong answers
+triggered by stateful mutations, secondary-index shortcuts, and background
+reorganisation. We showed that the ANN oracle problem affects only two ranking
+checks (A1, A2), while most VDBMS guarantees admit exact oracles that are sound
+modulo an explicit semantic parameter vector $\Theta$.
+
+\sys{} combines exact reference-model checking, model-free history and
+algebraic metamorphic relations (MR1--MR7, including TLP-V and contradiction
+absorption), forced background reorganisation, a graph-forced
+high-dimensional regime, asynchronous/concurrent checks, hard-kill restarts,
+and reproducibility-gated delta debugging, with adapters for four VDBMS
+architectures. Across 23 Qdrant releases (1.10.1--1.20.3) it detected three
+multi-year silent defects, and it found no violations on the latest release
+under the durability, asynchronous, and graph-forced regimes we tested. On
+ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1, the contract audit and
+stateful campaigns found long-standing duplicate primary keys and dropped zero
+vectors in LanceDB, a segfault in DuckDB's \code{vss} extension that two
+compactions of an empty HNSW index trigger, and disagreements among all four
+engines on duplicate IDs, \code{null} payloads, zero vectors, and negation
+over missing keys. These results suggest that VDBMS vendors should state such
+semantics explicitly and test them statefully.
+
+Future work will extend \sys{} to distributed replicated clusters with
+time-bounded staleness oracles (e.g., Milvus \emph{Bounded} consistency),
+hybrid dense--sparse retrieval, and quantised index mutation paths.

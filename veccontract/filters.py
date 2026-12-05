@@ -271,3 +271,27 @@ def from_json(d: Optional[dict]) -> Optional[Cond]:
     args = {k: (tuple(v) if isinstance(v, list) else v) for k, v in d.items() if k != "type"}
     return {"Match": Match, "MatchAny": MatchAny, "Range": Range, "IsEmpty": IsEmpty,
             "IsNull": IsNull, "HasId": HasId}[t](**args)
+
+
+# ----------------------------------------- algebraic laws (MR6 / TLP-V)
+def contradiction(cond: Cond) -> Bool:
+    """P AND NOT P -- unsatisfiable under two-valued Boolean semantics.
+    Directly generalises Qdrant D3 (post-filtering skipped on indexed fields)."""
+    return Bool(must=(cond,), must_not=(cond,))
+
+
+def disjunctive_contradiction(cond: Cond) -> Bool:
+    """(should[P]) AND (must_not[P]) -- also unsatisfiable."""
+    return Bool(should=(cond,), must_not=(cond,))
+
+
+def partition_pair(base: Optional[Cond], pred: Cond) -> Tuple[Bool, Bool]:
+    """TLP-V query partitioning: base == (base AND pred) disjoint-union (base AND NOT pred)."""
+    if base is None:
+        return Bool(must=(pred,)), Bool(must_not=(pred,))
+    return Bool(must=(base, pred)), Bool(must=(base,), must_not=(pred,))
+
+
+def range_monotonic_pair(key: str, bound: float) -> Tuple[Range, Range]:
+    """Strict range must be a subset of closed range: (x > b) <= (x >= b)."""
+    return Range(key, gt=bound), Range(key, gte=bound)

@@ -1,0 +1,207 @@
+\subsection{Longitudinal Study Across 23 Qdrant Releases (RQ5)}
+\label{sec:eval_qdrant}
+
+\paragraph*{Campaign setup}
+We ran a uniform 40-sequence campaign (60 operations per sequence, seeds 0--39,
+stress profile of Section~\ref{sec:stress}) against the latest patch of every
+minor Qdrant release from 1.10 (July~2024) through 1.19, plus 1.19.0 and 1.19.2
+(each paired with its matching \code{qdrant-client}, or 1.19.1 where no
+matching client exists), and repeated the full study with the \code{Rebuild}
+operation disabled (51{,}325 operations across 12 releases). To isolate server
+versus client behaviour, we re-ran nine patch releases from 1.17.0 through
+1.19.2 using a single fixed client (\code{qdrant-client}~1.19.1), four of which
+(1.17.0, 1.18.0, 1.18.1, 1.18.2) were not in the main campaign. A targeted D3
+regression probe added six more (1.14.0 and 1.15.0--1.15.4), and we finally
+tested the latest release, Qdrant~1.20.3, for 23 distinct server releases in
+total. Before
+each campaign, \sys{} automatically probed the server's \code{null}-payload
+setting (Section~\ref{sec:eval_crossvendor}); every release from 1.10.1 to
+1.20.3 deleted the key on \code{set\_payload(null)}.
+
+\begin{table}[t]
+\caption{Longitudinal Qdrant study across minor releases (40 sequences each):
+violating sequences, Wilson 95\% CIs, and most frequent triggering oracles.
+Qdrant~1.20.3 results are reported in Section~\ref{sec:eval_current}.}
+\label{tab:history}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Server & Client & All ops (95\% CI) & No rebuild & Dominant oracles\\
+\midrule
+1.10.1 & 1.10.1 & 36/40 [77, 96\%] & 22/40 & MR1, O4, O1, O5, O2, E1\\
+1.11.5 & 1.11.3 & 35/40 [74, 95\%] & 24/40 & MR1, O1, O4, O2, O5\\
+1.12.6 & 1.12.2 & 34/40 [71, 93\%] & 15/40 & MR1, O1, O4, O5, O2\\
+1.13.6 & 1.13.3 & 35/40 [74, 95\%] & 16/40 & MR1, O4, O1, O5, O2\\
+1.14.1 & 1.14.3 & 32/40 [65, 90\%] & 20/40 & MR1, O2, O4, O1, MR5\\
+1.15.5 & 1.15.1 & 28/40 [55, 82\%] & 11/40 & MR1, O1, O4, O5, O2\\
+1.16.3 & 1.16.2 & 36/40 [77, 96\%] & 21/40 & O4, MR1, O2, O1, O5\\
+1.17.1 & 1.17.1 & 35/40 [74, 95\%] & 19/40 & O1, O4, MR1, O2\\
+1.18.3 & 1.18.0 & 34/40 [71, 93\%] &  0/40 & MR1, O2, O1, O4\\
+1.19.0 & 1.19.1 & 27/40 [52, 80\%] &  0/40 & MR1, O4, O1, O2\\
+1.19.1 & 1.19.1 &  0/40 [ 0,  9\%] &  0/40 & --\\
+1.19.2 & 1.19.1 &  0/40 [ 0,  9\%] &  0/40 & -- (D3 in 300-seq run)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_qdrant_history_ci.pdf}
+\caption{Share of violating sequences per Qdrant release with Wilson 95\%
+confidence intervals, contrasting full operations (D1+D2) against runs without
+index rebuild (D2 only), and highlighting the 15-month D3 window
+(1.15.0--1.19.2, resolved in 1.20.x).}
+\label{fig:versions}
+\end{figure}
+
+\paragraph*{Two historical failure boundaries and client/server isolation}
+Table~\ref{tab:history} and Fig.~\ref{fig:versions} show two server-side
+boundaries. With all operations enabled, 27--36 of 40 sequences (67.5--90.0\%)
+violated an exact contract on every release up to 1.19.0, dropping to 0/40 on
+1.19.1 and 1.19.2. Without \code{Rebuild}, 11--24 of 40 sequences still failed
+through 1.17.1, dropping to 0/40 from 1.18.3 onward. Re-running nine releases
+(1.17.0--1.19.2) with the single fixed client~1.19.1 confirmed both boundaries
+are purely server-side: 34--37/40 violated through 1.18.3, 29/40 on 1.19.0, and
+0/40 from 1.19.1 on; without \code{Rebuild}, 19--23/40 violated through 1.18.0
+and 0/40 from 1.18.1 onward.
+
+\paragraph*{Defect D1: Permanent lost deletions under cancelled optimisations (1.10.1--1.19.0)}
+Every minimised reproducer on 1.19.0 (Listing~\ref{lst:repro}) exhibits the
+same three-part structure: an initial batch starts an indexing optimisation,
+subsequent deletions or payload overwrites target points inside the proxied
+segment, and an HNSW parameter update (\code{m}) cancels the optimisation
+before completion. Among 220 commits between 1.19.0 and 1.19.1, pull request
+\#10364~\cite{qdrant_pr10364} matches this exact mechanism: recreating
+optimisers cancelled in-flight tasks and unwrapped proxy segments without first
+flushing proxied deletions and payload updates, leaving the outdated segment
+copy permanently visible alongside the copy-on-write segment. This root cause
+is consistent with every observed symptom: resurrected points (\code{O1}), inflated
+counts (\code{O4}), filter-violating stale payloads (\code{O2}), stale vectors
+in exact search (\code{O5}), unexpected ``point not found'' errors on early
+releases (\code{E1}), and \code{MR1}/\code{MR2} replay discrepancies.
+
+To test whether lost deletions ever self-heal, we replayed
+Listing~\ref{lst:repro} on Qdrant~1.19.0 until failure (first attempt), waited
+until collection status became \emph{green} (idle), restarted the 1.19.0
+server, and finally upgraded the same storage directory to Qdrant~1.19.2. At
+every stage—after quiescence, after restart, and after upgrading to a patched
+release—deleted point~163 remained visible and \code{count} remained 163
+instead of 162. Once dropped, a deletion is \emph{permanently lost}.
+
+\paragraph*{Defect D2: Live points dropped from exact filtered search (1.10.1--1.18.0)}
+With \code{Rebuild} disabled, failures on 1.10.1--1.18.0 concentrate almost
+exclusively in exact filtered search (\code{O5} and search probes of
+\code{MR1}/\code{MR2}/\code{MR5}): a qualifying live point disappears from
+exact top-$k$ while \code{scroll} and \code{count} still return it. The single
+patch window 1.18.0$\to$1.18.1 contains pull request~\#9116~\cite{qdrant_pr9116},
+which fixes a race where an overly early snapshot of the proxy's
+\code{deleted\_mask} at optimisation startup caused exact filtered search to
+skip concurrently inserted live points. Because this race window is narrower
+than D1, 6 of 20 sequences failed on 1.18.0, 2/6 reproduced on replay (1/3
+replays each), shrinking to 12 and 17 operations.
+
+\paragraph*{Defect D3: Ignored negation on indexed fields (1.15.0--1.19.2, fixed in 1.20.x)}
+Running 300 sequences (18{,}017 operations across Dot, Cosine, and Euclid) on
+Qdrant~1.19.2 triggered zero per-query violations, but \code{MR5} (twice) and
+\code{MR4} (once) caught a deterministic discrepancy: with a payload index on
+\code{flag}, \code{count} under \code{must: [flag=true], must\_not: [flag=true]}
+returned every point with \code{flag=true} instead of~0. Manual reduction and
+source inspection confirmed the defect affects Boolean, keyword, and integer
+payload indexes across \code{count}, \code{scroll}, and exact \code{search}:
+introduced in Qdrant~1.15.0 (July~2025), an optimisation skipping
+post-filtering when all clauses appear ``primary'' compared \code{must\_not}
+clauses against primary clauses by value without accounting for negation.
+Qdrant's developers had found the same faulty check independently: it surfaced
+as deleted points reappearing in an internal read path (issue \#11056), and
+PR~\#11075~\cite{qdrant_pr11075} fixed it on the development branch on
+10~October~2026, four days before our campaign, when no release yet contained
+the fix. Our regression probe on Qdrant~1.20.3 confirms that the fix has
+shipped (\code{count = 0}). All three Qdrant defects were therefore also known
+to, and fixed by, the vendor; our contribution for D1--D3 is detecting them
+black-box from documented contracts, measuring how long they were present, and
+showing which ingredients of the approach are needed to find them. Random sequences needed 300 runs to hit D3 through
+\code{MR4}/\code{MR5}; the algebraic relation \code{MR6}
+(Theorem~\ref{thm:algebraic}) exposes this bug class on the first sequence
+(Section~\ref{sec:eval_seeded}).
+
+\paragraph*{Ablation on real defect D1 and minimisation quality}
+Table~\ref{tab:ablation} evaluates every ingredient on Qdrant~1.19.0 over the
+same 40 seeds. Full \sys{} detects D1 in 31/40 sequences (77.5\%, 95\% CI
+$[62.5\%, 87.7\%]$), and model-free metamorphic relations alone detect it in
+28/40 (70.0\%, 95\% CI $[54.6\%, 81.9\%]$, two-sided Fisher $p = 0.61$ vs.\
+full). Removing \emph{any} of four ingredients—the \code{Rebuild} operation,
+the optimiser stress profile, state-aware generation, or exact logic
+oracles—reduces detection to \textbf{0/40} (95\% CI $[0.0\%, 8.8\%]$, Fisher
+$p = 1.91 \times 10^{-14}$). With minimisation enabled on 1.19.0, 17/20
+sequences failed, all 17 reproduced on replay (13 in 3/3, 2 in 2/3, 2 in 1/3),
+and shrunk to 3--26 operations (median~5; 15/17 had $\le 8$ operations).
+
+\begin{table}[t]
+\caption{Ablation on real defect D1 (Qdrant 1.19.0, 40 identical seeds) with
+Wilson 95\% CIs and Fisher's exact $p$-values against full \sys{}.}
+\label{tab:ablation}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Configuration & Detected & Wilson 95\% CI & Fisher $p$\\
+\midrule
+\textbf{\sys{} (full)} & \textbf{31/40 (77.5\%)} & [62.5\%, 87.7\%] & --\\
+Metamorphic relations only & 28/40 (70.0\%) & [54.6\%, 81.9\%] & $0.612$\\
+Without index-rebuild op & 0/40 (0.0\%) & [0.0\%, 8.8\%] & $1.91 \times 10^{-14}$\\
+Without optimiser stress profile & 0/40 (0.0\%) & [0.0\%, 8.8\%] & $1.91 \times 10^{-14}$\\
+State-unaware gen., all oracles & 0/40 (0.0\%) & [0.0\%, 8.8\%] & $1.91 \times 10^{-14}$\\
+Stateful gen., crash oracle only & 0/40 (0.0\%) & [0.0\%, 8.8\%] & $1.91 \times 10^{-14}$\\
+Random API, crash oracle & 0/40 (0.0\%) & [0.0\%, 8.8\%] & $1.91 \times 10^{-14}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Qdrant 1.20.3 Under Graph-Forced, Asynchronous, and Crash-Restart Stress (RQ6)}
+\label{sec:eval_current}
+
+We ran four further campaigns under \sys{} (\code{vecc\_v2}, including
+\code{MR6}) on Qdrant~1.20.3, the latest release at the time of writing:
+
+\begin{itemize}
+  \item \textbf{Three-distance and algebraic verification:} Across 90 sequences
+        (30 each under Dot, Cosine, and Euclid; 5{,}403 executed operations,
+        100\% valid, 39--40/44 transition coverage), Qdrant~1.20.3 raised no
+        per-query violations and no \code{MR6} violations, consistent with
+        PR~\#11075~\cite{qdrant_pr11075} having fixed D3. One \code{MR5}
+        discrepancy on Dot seed~123 did not reproduce in any of three replays
+        and was discarded by the reproducibility gate of
+        Algorithm~\ref{alg:shrink}.
+  \item \textbf{Ungraceful crash-restart durability (Q10):} Complementing our
+        earlier Linux \code{SIGKILL} runs on 1.19.2 (396 restarts, 0 lost
+        writes) and 1.19.1, we ran 15 sequences with \code{Restart} enabled on
+        Qdrant~1.20.3, executing 161 hard-kill restarts (including
+        metamorphic replays) with no lost acknowledged writes and no
+        post-restart violations.
+  \item \textbf{High-dimensional graph-forced traversal ($d{=}128$):} Using
+        initial batches of 450--550 vectors at $d{=}128$ ($>250\,\mathrm{KB}$
+        raw vector payload, $>25\times$ above Qdrant's 10\,KB
+        \code{full\_scan\_threshold}), server telemetry confirmed
+        that 500/500 vectors were HNSW-indexed. Across 20 Cosine sequences
+        (901 operations), no exact oracle (\code{O1}--\code{O9}) fired, while
+        two approximate warnings did (\code{A1\_ann\_recall}: 1,
+        \code{A2\_ann\_short}: 1). The warnings indicate that filtered HNSW
+        traversal was exercised, and they stayed out of the exact bug
+        reports.
+  \item \textbf{Asynchronous writes (\code{wait=false}) with concurrent
+        readers (\code{O10}, \code{O11}):} Across 30 sequences issuing 926
+        non-blocking writes interleaved with 886 concurrent filtered searches
+        and scrolls (median quiescence latency 2.43\,s, max 9.38\,s),
+        Qdrant~1.20.3 produced no \code{O11\_async\_monotonicity} violations
+        (no phantom IDs or torn payloads during ingestion) and no
+        \code{O10\_async\_convergence} violations after quiescence.
+\end{itemize}
+
+Earlier instrumentation on Qdrant~1.19.2 (10 sequences) further confirmed that
+our stress profile triggers real background reorganisation: the engine
+completed 53 optimisations (20 vacuum, 12 merge, 18 indexing, 3 rebuilds),
+cancelled 17, and served 84\% of queries (199/236) while an optimisation was
+actively running.

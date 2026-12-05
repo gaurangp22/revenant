@@ -1,0 +1,117 @@
+{
+  "lancedb": {
+    "engine": "LanceDB",
+    "version": "0.42.1",
+    "checks": {
+      "dup_pk_survives_optimize_reopen": {
+        "count_before_opt": 2,
+        "count_after_opt_reopen": 2,
+        "search_returned_ids": [
+          1,
+          1
+        ],
+        "search_depts": [
+          "second",
+          "first"
+        ],
+        "bug_duplicate_id_returned": true
+      },
+      "ivf_scalar_compaction_lifecycle": {
+        "before_opt": {
+          "count_ok": true,
+          "count_obs": 180,
+          "count_exp": 180,
+          "phantoms": 0,
+          "filter_bad": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        },
+        "after_opt": {
+          "count_ok": true,
+          "count_obs": 180,
+          "count_exp": 180,
+          "phantoms": 0,
+          "filter_bad": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        },
+        "after_reopen": {
+          "count_ok": true,
+          "count_obs": 180,
+          "count_exp": 180,
+          "phantoms": 0,
+          "filter_bad": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        }
+      }
+    }
+  },
+  "duckdb_vss": {
+    "engine": "DuckDB-VSS",
+    "version": "2.0.1",
+    "checks": {
+      "hnsw_persistence_compaction": {
+        "after_mut_no_compact": {
+          "hnsw_index_used": false,
+          "count_obs": 150,
+          "count_exp": 150,
+          "short_unfiltered_of_30": 0,
+          "phantoms": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        },
+        "after_reopen_no_compact": {
+          "hnsw_index_used": false,
+          "count_obs": 150,
+          "count_exp": 150,
+          "short_unfiltered_of_30": 0,
+          "phantoms": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        },
+        "after_compact_and_reopen": {
+          "hnsw_index_used": false,
+          "count_obs": 150,
+          "count_exp": 150,
+          "short_unfiltered_of_30": 0,
+          "phantoms": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        }
+      }
+    }
+  },
+  "chromadb": {
+    "engine": "ChromaDB",
+    "version": "1.5.9",
+    "checks": {
+      "delete_reinsert_reopen": {
+        "before_reopen": {
+          "count_obs": 150,
+          "count_exp": 150,
+          "phantoms": 0,
+          "filter_bad": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        },
+        "after_reopen": {
+          "count_obs": 150,
+          "count_exp": 150,
+          "phantoms": 0,
+          "filter_bad": 0,
+          "stale_payload": 0,
+          "score_bad": 0,
+          "samples": []
+        }
+      }
+    }
+  }
+}

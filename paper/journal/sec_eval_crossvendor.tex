@@ -1,0 +1,278 @@
+\subsection{Cross-Vendor Evaluation and Contract Divergence Audit (RQ7)}
+\label{sec:eval_crossvendor}
+
+To test whether contract-aware stateful testing generalizes beyond a single
+vendor, we applied \sys{} to three architecturally distinct production
+VDBMSs alongside Qdrant~1.20.3: \textbf{ChromaDB~1.5.9} (Rust/HNSWlib +
+SQLite/WAL, ANN-only), \textbf{LanceDB~0.42.1} (Rust Arrow/Lance columnar MVCC
++ deletion vectors + BTree/Bitmap/LabelList scalar indexes), and
+\textbf{DuckDB-VSS~2.0.1} (C++ analytical engine + persistent \code{vss} HNSW
+extension).
+
+\subsubsection{Systematic Four-Engine Semantic Contract Audit}
+Before running randomized stateful campaigns, we probed 12 basic VDBMS
+contracts (\code{C1}--\code{C12}) directly against each engine's native API
+without adapter workarounds; row \code{C13} of Fig.~\ref{fig:crossvendor}
+(idempotent compaction) summarises the outcome of the stateful campaigns
+below. Fig.~\ref{fig:crossvendor} and
+Table~\ref{tab:audit} summarise the outcomes. All four engines honour
+synchronous write visibility (\code{C1}), idempotent deletion of non-existent
+IDs (\code{C3}), strict range boundaries (\code{C9}), native array metadata
+(\code{C10}), and persistence across clean database reopens (\code{C12}). The
+audit found four divergences, two of which include outright defects:
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_crossvendor_matrix.pdf}
+\caption{Cross-vendor contract audit of Qdrant~1.20.3, ChromaDB~1.5.9,
+LanceDB~0.42.1, and DuckDB-VSS~2.0.1 on native APIs. Amber cells are
+engine-specific dialect choices or under-specified behaviour; red cells are
+defects. $^{*}$Qdrant~C6 failed on 1.15.0--1.19.2 (D3) and passes on 1.20.3.
+DuckDB's C2 and C8 behaviour comes from core DuckDB, not the \code{vss}
+extension.}
+\label{fig:crossvendor}
+\end{figure}
+
+\begin{table*}[t]
+\caption{The four audited contracts on which the engines disagree (\code{C2},
+\code{C4}, \code{C5}, \code{C8}), probed on native APIs.}
+\label{tab:audit}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{3.4cm}p{3.4cm}p{3.6cm}p{3.5cm}@{}}
+\toprule
+Contract Probe & Qdrant 1.20.3 & ChromaDB 1.5.9 & LanceDB 0.42.1 & DuckDB-VSS 2.0.1\\
+\midrule
+\textbf{C2: Batch duplicate ID} & \textbf{Last-write-wins} (\code{"second"}, 1 row) & \textbf{Error} (\code{DuplicateIDError} on upsert \emph{and} delete) & \textbf{Duplicate PK:} both rows inserted (\code{count=2}), survives \code{optimize()} \& reopen & \textbf{First-write-wins:} \code{"first"} kept, newer \code{"second"} discarded without error\\
+\textbf{C4: Null payload value} & \textbf{Path-dependent:} \code{upsert} stores \code{null}; \code{set\_payload} deletes key & \textbf{Stripped:} both \code{upsert} and \code{update} strip key & \textbf{SQL NULL:} missing and \code{NULL} unified in Arrow schema & \textbf{SQL NULL:} missing and \code{NULL} unified in table schema\\
+\textbf{C5: Negation on missing key} & \textbf{2-valued:} \code{must\_not} includes missing keys & \textbf{2-valued:} \code{\$ne} includes missing keys & \textbf{3-valued SQL:} raw \code{NOT (k=v)} excludes \code{NULL} (needs \code{COALESCE}) & \textbf{3-valued SQL:} raw \code{NOT (k=v)} excludes \code{NULL} (needs \code{COALESCE})\\
+\textbf{C8: Zero-vector Cosine} & \textbf{Returned:} similarity $0.0$ & \textbf{Returned:} distance $1.0$ & \textbf{Dropped:} counted by \code{count\_rows()}, omitted from Cosine search & \textbf{\code{NaN} distance:} returned with IEEE \code{NaN} distance\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{enumerate}
+  \item \textbf{Four-way batch duplicate-ID incompatibility (\code{C2}) and
+        permanent primary-key corruption in LanceDB:}
+        Upserting a single two-point batch \code{[(id=1, "first"), (id=1, "second")]}
+        produces four mutually incompatible behaviours across the four engines.
+        Qdrant applies last-write-wins (\code{"second"}). ChromaDB raises
+        \code{DuplicateIDError}, and our stateful campaign showed that it
+        also raises \code{DuplicateIDError} for duplicate IDs inside
+        \code{delete(ids=[53, 53])}. DuckDB's single-statement
+        \code{INSERT OR REPLACE} applies \emph{first-write-wins} and discards
+        the newer \code{"second"} record without an error. This is core
+        DuckDB behaviour, identical with and without the \code{vss}
+        extension, and differs from SQLite (last write wins) and PostgreSQL's
+        \code{ON CONFLICT DO UPDATE} (error); we classify it as an
+        undocumented dialect choice ($\theta_{\mathrm{dup}} = \mathrm{first}$),
+        not a defect. LanceDB's case is
+        the most serious: its documented upsert pattern (\code{merge\_insert("id")} with
+        \code{when\_matched\_update\_all()} and
+        \code{when\_not\_matched\_insert\_all()})
+        \emph{silently inserts both duplicate rows} for \code{id=1}. Our
+        lifecycle probe verified that this primary-key corruption survives
+        full compaction (\code{optimize()} with zero retention window) and database
+        reopen: \code{count\_rows()} permanently returns~2 and vector search
+        returns \code{[(1, "first"), (1, "second")]}, violating both exact
+        count (\code{O4}) and result uniqueness (\code{O9}). The behaviour is
+        long-standing: it reproduces on every LanceDB release we could install
+        (0.21.0, 0.25.0, 0.30.0, 0.40.0, and 0.42.1).
+  \item \textbf{Silent zero-vector drop in LanceDB and \code{NaN} distances in
+        DuckDB-VSS (\code{C8}):}
+        Inserting a zero-norm vector $[0,0,0,0]$ alongside $[1,0,0,0]$ and
+        querying $[1,0,0,0]$ with \code{limit=2} under Cosine similarity
+        returns both points in Qdrant (similarity $0.0$) and ChromaDB
+        (distance $1.0$). LanceDB instead omits the zero vector from exact
+        Cosine search (returning 1 result instead of 2 even though
+        \code{count\_rows()} reports~2), while DuckDB returns the zero vector
+        with distance \code{NaN} (from its core \code{array\_cosine\_distance}
+        function, with or without an HNSW index). LanceDB's behaviour has
+        changed over time: releases 0.21.0 and 0.25.0 return the zero vector
+        \emph{first}, with distance \code{NaN}, and the silent drop appears
+        by 0.30.0 and persists through 0.42.1.
+  \item \textbf{Cross-path \code{null} divergence in Qdrant (\code{C4}):}
+        Across every Qdrant release from 1.10.1 through 1.20.3,
+        \code{set\_payload} with a \code{null} value removes the key (JSON
+        merge-patch semantics), whereas \code{upsert},
+        \code{overwrite\_payload}, and \code{qdrant-client} local mode all
+        store \code{null}. When our reference model followed the literal
+        documentation~\cite{qdrant_payload} (storing \code{null}), 5/20
+        sequences on Qdrant~1.19.1 violated \code{O7} or \code{O4} (all
+        reproducing 3/3 and shrinking to 3--4 operations), observable via
+        \code{is\_null} filters.
+  \item \textbf{Two-valued versus three-valued negation (\code{C5}):}
+        Qdrant (\code{must\_not}) and ChromaDB (\code{\$ne}) implement
+        two-valued negation where points lacking key~$k$ match $\neg(k = v)$.
+        LanceDB and DuckDB-VSS inherit SQL three-valued logic where raw
+        \code{NOT (k = v)} evaluates to \textsc{Unknown} on \code{NULL}
+        columns, so such points are excluded unless predicates are guarded
+        with \code{COALESCE(..., false)}. This is the case in which
+        Theorem~\ref{thm:algebraic} says TLP-V does not hold.
+\end{enumerate}
+
+\subsubsection{Multi-Distance Stateful Campaigns and Lifecycle Stress}
+With each engine's declared $\Theta$ configured (batch deduplication in the
+ChromaDB and LanceDB adapters and \code{COALESCE} two-valued guarding in
+LanceDB and DuckDB-VSS), we executed full \sys{} (\code{vecc\_v2}:
+\code{O1}--\code{O9}, \code{E1}, \code{MR1}--\code{MR7}) stateful campaigns
+across Dot, Cosine, and Euclid distances with \code{Restart}/\code{reopen()}
+and native index/compaction lifecycles enabled (Table~\ref{tab:multivdbms}).
+
+\begin{table}[t]
+\caption{Stateful \sys{} (\code{vecc\_v2}) campaigns across ChromaDB~1.5.9,
+LanceDB~0.42.1, and DuckDB-VSS~2.0.1 over Dot, Cosine, and Euclid metrics.}
+\label{tab:multivdbms}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Engine (Metrics) & Seqs & Ops Exec. & Cov. & Exact Viol. & Approx. Warn.\\
+\midrule
+ChromaDB (Dot/Cos/Euc) & 75 & 3{,}351 & 43/44 & 2$^{\dagger}$ & 3 \code{A2}, 1 \code{A1}\\
+LanceDB (Dot/Cos/Euc) & 60 & 2{,}400 & 41/44 & 0 & 0\\
+DuckDB-VSS (Cos/Dot/Euc) & 28$^{\ddagger}$ & 1{,}260 & 39/44 & \textbf{C++ crash}$^{\ddagger}$ & 0\\
+\bottomrule
+\end{tabular}
+\smallskip
+\raggedright\scriptsize $^{\dagger}$Both exact violations on ChromaDB (Dot and
+Euclid, seed~323) are \code{DuplicateIDError} on duplicate IDs inside
+\code{delete(ids=[53, 53])}. $^{\ddagger}$DuckDB-VSS completed 15/15 Cosine
+sequences (675 ops, 0 violations) and 13/13 pre-crash Dot sequences (585 ops,
+0 violations) before \code{MR1\_idempotence} triggered a native crash in the
+\code{vss} extension on Dot seed~313 and on Euclid.
+\end{table}
+
+\paragraph*{ChromaDB~1.5.9 (ANN-only engine)}
+Across 75 sequences (3{,}351 operations, 100\% valid, 43/44 transition
+coverage, including 136 mid-sequence \code{PersistentClient} reopens plus 75
+\code{MR7} persistence checks), ChromaDB raised \emph{zero} silent logic
+violations across \code{O1}--\code{O4}, \code{O6}--\code{O9}, and
+\code{MR1}--\code{MR7}. The only two exact violations occurred on seed~323 (Dot
+and Euclid), where \code{E1} caught \code{DuplicateIDError} on a duplicate
+identifier inside \code{delete()}: ChromaDB requires unique IDs in deletion
+lists as well as in upserts. Because no contract we found states what a
+duplicate ID in a delete should do, we classify this as an under-specified
+contract ($\Phi_U$) rather than a defect. The four approximate warnings
+(3 \code{A2\_ann\_short}, 1 \code{A1\_ann\_recall}) were reported as warnings
+only, so the tester produced no false bug reports on an engine without an
+exact-search mode.
+
+\paragraph*{LanceDB~0.42.1 (Columnar MVCC + deletion vectors)}
+Across 60 sequences (2{,}400 operations, 100\% valid, 41/44 transition
+coverage, 97 persistent reopens, 45 full \code{optimize()} compactions, and 49
+scalar \code{BTREE}/\code{BITMAP}/\code{LABEL\_LIST} index creations), LanceDB
+exhibited zero exact violations once batch upserts were pre-deduplicated by the
+adapter. Our targeted 300-point lifecycle probe combining an \code{IVF\_FLAT}
+vector index, three scalar indexes, 50\% deletion, in-place updates,
+re-insertion of deleted IDs, \code{optimize()}, and reopen also passed with
+zero phantom points, filter violations, stale payloads, or score errors across
+both pre-filtered and post-filtered queries.
+
+\paragraph*{DuckDB-VSS~2.0.1 (native crash found by \code{MR1})}
+On Cosine distance (15 sequences, 675 operations, 27 persistent reopens, 11
+\code{hnsw\_compact\_index} compactions, and 15 ART scalar indexes), DuckDB-VSS
+completed with zero exact or approximate violations, and our 300-point
+lifecycle probe confirmed via \code{EXPLAIN} that \code{Hnsw Index Scan}
+executed cleanly across 60\% deletion, vector updates, compaction, and reopen.
+However, on both Dot (\code{metric='ip'}) and Euclid (\code{metric='l2sq'}),
+the \code{MR1\_idempotence} relation, which repeats every write operation,
+crashed the host Python process inside the \code{vss} extension
+(\code{STATUS\_HEAP\_CORRUPTION} \code{0xc0000374} and
+\code{STATUS\_ACCESS\_VIOLATION} \code{0xc0000005} on Windows). Subprocess
+delta debugging shrank the 48-operation \code{MR1} trace on Dot seed~313 to
+four operations: two \code{PRAGMA hnsw\_compact\_index} + \code{CHECKPOINT}
+pairs on a newly created persistent HNSW index, followed by two batch inserts.
+
+Because the automated shrinker can only remove whole operations, we reduced
+the trace further by hand and confirmed it on two platforms
+(Table~\ref{tab:duckcrash}). Python's \code{faulthandler} placed every one of
+25 faulting runs in the \emph{second} compaction, before any insert. The
+minimal trigger is to create an HNSW index on an empty table and compact it
+twice; no data, \code{CHECKPOINT}, or persistence setting is needed, and the
+crash occurs for all three metrics, in-memory and on disk. One compaction, or
+two compactions on an index holding 10 rows, never crashed (0/20 each). The
+Cosine campaign did not happen to reach an empty-index double compaction,
+which is why only Dot and Euclid crashed during the campaign. The defect is
+not new in 2.0.1: DuckDB~1.5.6 and 1.4.4 crash on the same statements. The
+crash is intermittent (45--80\% of fresh processes); we have not yet located
+its cause in the extension's source. This
+finding shows that write duplication (\code{MR1}) can expose memory-safety
+defects, not only logic errors.
+
+\begin{table}[t]
+\caption{Reproduction of the DuckDB-VSS crash in fresh processes. ``Minimal''
+is \code{CREATE TABLE}; \code{CREATE INDEX ... USING HNSW} on the empty table;
+two \code{PRAGMA hnsw\_compact\_index} calls.}
+\label{tab:duckcrash}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllr@{}}
+\toprule
+DuckDB & Platform & Variant & Crashed\\
+\midrule
+2.0.1 & Windows 11 & Original 4-op trace & 6/20\\
+2.0.1 & Linux (WSL2) & Original 4-op trace & 29/50\\
+2.0.1 & Linux & Minimal, on disk & 10/20\\
+2.0.1 & Linux & Minimal, in memory & 11/20\\
+2.0.1 & Windows 11 & Minimal, in memory & 9/20\\
+2.0.1 & Linux & One compaction only & 0/20\\
+2.0.1 & Linux & Two compactions, 10 rows & 0/20\\
+1.5.6 & Linux & Minimal, in memory & 16/20\\
+1.4.4 & Linux & Minimal, in memory & 9/20\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dimensionality Sensitivity and Runtime Overhead (RQ8)}
+\label{sec:eval_cost}
+
+A natural concern for model-based testing is whether maintaining a brute-force
+reference model $\mathcal{M}_\Theta$ bottlenecks testing at realistic embedding
+dimensions. Table~\ref{tab:overhead} and Fig.~\ref{fig:overhead} break down
+wall-clock execution time between Qdrant~1.20.3 (under our stress profile) and
+$\mathcal{M}_\Theta$ across 5 sequences of 40 operations (180--200 initial
+points, 200 executed operations per dimension) for $d \in \{8, 64, 128, 384\}$.
+
+\begin{table}[t]
+\caption{Wall-clock breakdown of Qdrant~1.20.3 SUT time versus brute-force
+reference model $\mathcal{M}_\Theta$ across vector dimensions (200 executed ops
+each).}
+\label{tab:overhead}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Dimension $d$ & Ops & SUT (s) & Model $\mathcal{M}_\Theta$ (s) & Model Share & Throughput\\
+\midrule
+8   & 200 & 22.01 & 0.345 & \textbf{1.54\%} & 8.9 ops/s\\
+64  & 200 & 36.21 & 0.500 & \textbf{1.36\%} & 5.4 ops/s\\
+128 & 200 & 45.15 & 0.884 & \textbf{1.92\%} & 4.3 ops/s\\
+384 & 200 & 65.53 & 0.970 & \textbf{1.46\%} & 3.0 ops/s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_overhead_scalability.pdf}
+\caption{Scalability and overhead across embedding dimensions $d \in \{8, 64,
+128, 384\}$: (a)~the brute-force reference model consistently accounts for
+under 2\% of wall-clock time; (b)~end-to-end throughput scales smoothly with
+vector size.}
+\label{fig:overhead}
+\end{figure}
+
+Across the entire range from $d{=}8$ up to $d{=}384$ (standard sentence-transformer
+embedding dimensionality), the NumPy brute-force reference model accounts for
+1.36--1.92\% of total wall-clock time (under 1\,s out of
+66.5\,s at $d{=}384$). Across full \code{vecc\_v2} campaigns, sequence
+generation adds $<0.5\%$ of runtime, while the dominant cost (80--88\% of
+campaign time) is replaying the six sequence-level metamorphic relations
+(\code{MR1}, \code{MR2}, \code{MR4}--\code{MR7}) on fresh collections. In CI,
+one can run the per-query oracles plus \code{MR3}/\code{MR6} on every commit
+and the full \code{MR1}--\code{MR7} suite nightly.

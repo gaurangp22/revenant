@@ -1,35 +1,58 @@
-# VecContract: When Deleted Vectors Come Back
+# VecContract 2.0: When Deleted Vectors Come Back
 
-*Contract-aware stateful testing of vector databases*
+*Formal contract-aware stateful testing across vector database architectures*
 
 [![VecContract demo](https://github.com/gaurangp22/research-/actions/workflows/demo.yml/badge.svg)](https://github.com/gaurangp22/research-/actions/workflows/demo.yml)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/gaurangp22/research-)
 
-Vector databases such as Qdrant and Milvus answer nearest-neighbour queries approximately, so a wrong answer
-is hard to tell apart from an acceptable approximation. VecContract tests them anyway. It generates random but
-valid sequences of writes (inserts, updates, deletes, payload changes, index creation and rebuilds) and queries,
-runs each sequence on the database and on a brute-force reference model, and checks two kinds of property:
+Vector database management systems (VDBMSs) such as Qdrant, ChromaDB, LanceDB, and DuckDB-VSS answer
+nearest-neighbour queries approximately, making silent logic bugs hard to distinguish from acceptable ANN
+approximation. **VecContract 2.0** formalizes stateful VDBMS execution as a parameterized transition system
+$\mathcal{M}_\Theta$, proves zero-false-positive soundness of exact logical and algebraic oracles modulo
+explicit semantic parameters $\Theta$, and tests four architecturally distinct production VDBMSs:
 
-- **documented contracts**: guarantees the vendor states in its own documentation, such as "a write issued
-  with `wait=true` is visible to the next read" or "deleted points are never returned";
-- **metamorphic relations**: the database compared with itself, for example a heavily mutated collection
-  against a freshly loaded collection with the same contents.
+- **documented contracts & exact per-query oracles (O1–O9, E1)** evaluated against a brute-force reference model;
+- **model-free metamorphic & algebraic relations (MR1–MR7)** including idempotence, write commutativity,
+  equivalent filter rewrites, fresh-collection equivalence, index transparency, **algebraic filter laws (MR6:
+  contradiction absorption $P \land \neg P = \emptyset$, TLP-V query partitioning, range monotonicity)**, and
+  **persistent storage reopen invariance (MR7)**;
+- **asynchronous (`wait=false`) + concurrent reader/writer consistency oracles (O10, O11)** and
+  **high-dimensional graph-forced testing ($d=128$)**;
+- **reproducibility-gated 3-phase delta debugging** producing minimal, self-checking reproducer scripts.
 
-Only properties that do not depend on approximation are reported as violations. Every violation is shrunk to a
-short, stand-alone `qdrant-client` script that can be attached to a bug report.
+**Authors:** Gaurang Pant, Shreya Singh, and Dr. Deepak, School of Computer Science and Engineering,
+Galgotias University, India.
 
-**Authors:** Gaurang Pant, Shreya Singh and Dr. Deepak, School of Computer Science and Engineering,
-Galgotias University, India. B.Tech capstone project, 2026-27.
+## Cross-Vendor & Qdrant Results
 
-## Results
+1. **Qdrant longitudinal study (23 releases, 1.10.1–1.20.3):**
+   - **D1 (lost deletions, 1.10.1–1.19.0, fixed in 1.19.1, PR #10364):** Deletions during an optimisation are
+     discarded when a configuration change cancels it; deleted points reappear permanently, surviving restarts
+     and upgrades.
+   - **D2 (dropped live points, 1.10.1–1.18.0, fixed in 1.18.1, PR #9116):** Exact filtered searches drop live
+     points while an optimisation starts.
+   - **D3 (ignored negation, 1.15.0–1.19.2, fixed in 1.20.x, PR #11075):** `must: [P], must_not: [P]` ignores
+     negation on indexed fields.
+   - **Qdrant 1.20.3 verification:** D3 confirmed fixed; zero lost acknowledged writes across 161 hard-kill
+     crash-restarts; high-dimensional graph-forced ($d=128$, 500/500 vectors HNSW-indexed) and asynchronous
+     concurrent suites executed.
+2. **Cross-vendor contract audit & stateful testing (ChromaDB 1.5.9, LanceDB 0.42.1, DuckDB-VSS 2.0.1):**
+   - **Four-way batch duplicate-ID incompatibility (`C2`):** Qdrant applies last-write-wins; ChromaDB raises
+     `DuplicateIDError` (on both `upsert` and `delete`); **LanceDB 0.42.1 `merge_insert("id")` silently inserts
+     both duplicate primary-key rows**, persisting across `optimize()` and reopen and violating O4/O9;
+     **DuckDB-VSS 2.0.1 `INSERT OR REPLACE` applies first-write-wins**, silently discarding the newer row.
+   - **Zero-vector Cosine divergence (`C8`):** **LanceDB 0.42.1 silently drops zero-norm vectors** from exact
+     Cosine search while still counting them; **DuckDB-VSS 2.0.1 returns `NaN` distance**; Qdrant and ChromaDB
+     handle zero vectors cleanly.
+   - **Null & negation semantics (`C4`, `C5`):** Qdrant `set_payload(null)` deletes keys while `upsert(null)`
+     stores `null`; ChromaDB strips keys on null; LanceDB and DuckDB-VSS use three-valued SQL NULL logic.
+   - **Native C++ memory corruption in DuckDB-VSS 2.0.1 (`C13`):** `MR1_idempotence` triggers a native C++ heap-corruption / access-violation crash (`0xc0000374` / `0xc0000005`) in the persistent `vss` HNSW extension, delta-debugged to 4 operations.
+3. **Expanded 20-fault statistical benchmark:** `vecc_v2` detects **60/60 runs (20/20 faults, median 1.0
+   sequence, median 3-op shrunk reports)**, outperforming all ablations with Fisher's exact $p < 10^{-7}$ and
+   Vargha–Delaney $\hat{A}_{12} \in [0.81, 1.00]$.
 
-VecContract found **three real defects in Qdrant**. All three return wrong answers without raising any error.
-
-| Defect | Affected releases | Status |
-|---|---|---|
-| **D1, deleted data comes back.** Deletions made during an optimisation are lost when a configuration change cancels it. Deleted points reappear permanently, surviving restarts and upgrades. | 1.10.1 to 1.19.0 | fixed in 1.19.1 (PR #10364) |
-| **D2, search drops live points.** An exact filtered search misses existing points while an optimisation starts. | 1.10.1 to 1.18.0 | fixed in 1.18.1 (window contains PR #9116) |
-| **D3, an ignored negation.** `must: [tag=a], must_not: [tag=a]` returns every point with tag `a` once `tag` has a payload index. | 1.15.0 to **1.19.2 (latest)** | fixed on the development branch (PR #11075); no release has the fix yet |
+Standalone reproducers for all defects and cross-vendor divergences are in [`reproducers/`](reproducers/).
+The draft journal manuscript (formatted with the standard `IEEEtran` journal template for submission) and figures are in [`paper/journal/`](paper/journal/).
 
 | Experiment | Result | Files |
 |---|---|---|

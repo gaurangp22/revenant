@@ -1,0 +1,174 @@
+{
+  "qdrant": {
+    "engine": "Qdrant",
+    "version": "1.20.3",
+    "C2_batch_dup_id": {
+      "status": "ok",
+      "winner": "second"
+    },
+    "C3_delete_missing": {
+      "status": "ok",
+      "behavior": "idempotent_noop"
+    },
+    "C4_null_payload": {
+      "upsert_keeps_key": true,
+      "set_payload_keeps_key": false,
+      "overwrite_keeps_key": true
+    },
+    "C5_negation_missing_field": {
+      "count_not_eng": 1,
+      "semantics": "2-valued (includes missing)"
+    },
+    "C6_indexed_contradiction": {
+      "count": 0,
+      "pass": true
+    },
+    "C7_type_strictness_bool_int": {
+      "bool_matches_int1": false,
+      "type_strict": true
+    },
+    "C8_zero_vec_cosine": {
+      "status": "ok",
+      "results": [
+        [
+          2,
+          1.0
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    "C11_exact_mode": true,
+    "C10_native_arrays": true
+  },
+  "chromadb": {
+    "engine": "ChromaDB",
+    "version": "1.5.9",
+    "C2_batch_dup_id": {
+      "status": "error",
+      "error": "Expected IDs to be unique, found duplicates of: 1 in upsert."
+    },
+    "C3_delete_missing": {
+      "status": "ok",
+      "behavior": "idempotent_noop"
+    },
+    "C4_null_payload": {
+      "upsert_null": null,
+      "update_null": null
+    },
+    "C5_negation_missing_field": {
+      "returned_ids": [
+        "2"
+      ],
+      "semantics": "2-valued (includes missing)"
+    },
+    "C6_indexed_contradiction": {
+      "count": 0,
+      "pass": true
+    },
+    "C7_type_strictness_bool_int": {
+      "bool_matches_int1": false,
+      "type_strict": true
+    },
+    "C8_zero_vec_cosine": {
+      "status": "ok",
+      "results": [
+        [
+          "2",
+          0.0
+        ],
+        [
+          "1",
+          1.0
+        ]
+      ]
+    },
+    "C10_native_arrays": true,
+    "C11_exact_mode": false
+  },
+  "lancedb": {
+    "engine": "LanceDB",
+    "version": "0.42.1",
+    "C2_batch_dup_id": {
+      "status": "ok",
+      "n_rows": 2,
+      "depts": [
+        "first",
+        "second"
+      ]
+    },
+    "C3_delete_missing": {
+      "status": "ok",
+      "behavior": "idempotent_noop"
+    },
+    "C4_null_payload": {
+      "model": "columnar_sql_null_unified"
+    },
+    "C5_negation_missing_field": {
+      "raw_sql_not_count": 0,
+      "coalesce_not_count": 1,
+      "semantics": "3-valued SQL NULL (raw NOT excludes NULL)"
+    },
+    "C6_indexed_contradiction": {
+      "count": 0,
+      "pass": true
+    },
+    "C8_zero_vec_cosine": {
+      "status": "ok",
+      "results": [
+        [
+          2,
+          0.0
+        ]
+      ]
+    },
+    "C10_native_arrays": true,
+    "C11_exact_mode": true
+  },
+  "duckdb_vss": {
+    "engine": "DuckDB-VSS",
+    "version": "2.0.1",
+    "C2_batch_dup_id": {
+      "status": "ok",
+      "rows": [
+        [
+          1,
+          "first"
+        ]
+      ]
+    },
+    "C3_delete_missing": {
+      "status": "ok",
+      "behavior": "idempotent_noop"
+    },
+    "C4_null_payload": {
+      "model": "columnar_sql_null_unified"
+    },
+    "C5_negation_missing_field": {
+      "raw_sql_not_count": 0,
+      "coalesce_not_count": 1,
+      "semantics": "3-valued SQL NULL (raw NOT excludes NULL)"
+    },
+    "C6_indexed_contradiction": {
+      "count": 0,
+      "pass": true
+    },
+    "C8_zero_vec_cosine": {
+      "status": "ok",
+      "results": [
+        [
+          2,
+          0.0
+        ],
+        [
+          1,
+          null
+        ]
+      ]
+    },
+    "C10_native_arrays": true,
+    "C11_exact_mode": true
+  }
+}

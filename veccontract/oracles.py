@@ -33,6 +33,10 @@ ORACLES = {
     "MR2_order":           ("EXACT", "Q2",    "Reordering commuting writes changed the final state."),
     "MR4_fresh_rebuild":   ("EXACT", "Q6,Q7", "A mutated collection differs from a fresh collection loaded with its own retrieved contents."),
     "MR5_index_transparency": ("EXACT", "Q6", "Adding payload indexes changed query answers."),
+    "MR6_algebraic_laws":  ("EXACT", "Q4,Q6", "Filter algebra invariant violated (contradiction non-empty, TLP-V partition mismatch, or range non-monotonicity)."),
+    "MR7_persistence_invariance": ("EXACT", "Q10", "Reopening a persistent collection/database changed exact query answers."),
+    "O10_async_convergence": ("EXACT", "Q1,Q2", "After asynchronous writes reach quiescence, final state differs from the reference model."),
+    "O11_async_monotonicity": ("EXACT", "Q1,Q7", "During asynchronous/concurrent execution, a query observed an impossible phantom ID or torn payload."),
     "A1_ann_recall":       ("APPROX", "Q8",   "ANN recall@k below threshold."),
     "A2_ann_short":        ("APPROX", "Q8",   "ANN search returned fewer than min(k, #matching) results."),
 }

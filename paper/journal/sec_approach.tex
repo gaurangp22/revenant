@@ -1,0 +1,215 @@
+\section{The \sys{} Methodology}
+\label{sec:approach}
+
+Fig.~\ref{fig:overview} depicts the architecture of \sys{}. Starting from a
+target engine's documented contracts and capability profile, a state-aware
+generator synthesizes valid sequences of mutations, lifecycle transitions, and
+filtered queries. An executor replays each sequence in lock-step against the
+system under test (SUT) and the brute-force reference model $\mathcal{M}_\Theta$,
+evaluating per-query exact oracles (O1--O9, E1) and inline equivalent-filter
+checks (MR3). At sequence completion, \sys{} evaluates six model-free
+metamorphic and algebraic relations (MR1, MR2, MR4--MR7). Optional asynchronous
+and concurrent drivers evaluate temporal convergence (\code{O10}) and read
+monotonicity (\code{O11}). Every exact violation is verified for
+reproducibility, shrunk by three-phase delta debugging, and emitted as a
+self-checking reproducer script.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_architecture.pdf}
+\caption{Architecture of \sys{}: capability-aware stateful generation,
+lock-step exact contract oracles over $\mathcal{M}_\Theta$, model-free
+metamorphic and algebraic relations (MR1--MR7), asynchronous/concurrent testing
+(O10--O11), and three-phase delta debugging across four VDBMS adapters.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Capability-Aware Operation Language and Generation}
+\label{sec:gen}
+
+The operation language consists of eleven write/lifecycle operations
+(\code{Upsert}, \code{UpdateVector}, \code{SetPayload},
+\code{SetPayloadByFilter}, \code{OverwritePayload}, \code{DeletePayload},
+\code{Delete}, \code{DeleteByFilter}, \code{CreateIndex}, \code{Rebuild},
+\code{Restart}) and four read operations (\code{Search} in exact or approximate
+mode, \code{Count}, \code{Scroll}, \code{Retrieve}). Payloads span six typed
+fields: keyword (\code{dept}), keyword array (\code{tags}), integer
+(\code{level}), float (\code{price} on a binary-exact $0.5$-spaced grid),
+Boolean (\code{flag}), and nullable keyword (\code{note}).
+
+To support heterogeneous engines without generating spurious API errors, each
+adapter declares a capability tuple $(\theta_{\mathrm{exact}},
+\mathit{arrays}, \mathit{nulls}, \mathit{persist})$ that selects one of three
+schema projection modes: \emph{full} (Qdrant JSON documents with explicit
+\code{null} and arrays), \emph{columnar} (LanceDB and DuckDB-VSS Arrow/SQL
+tables where missing keys unify with SQL \code{NULL}), and \emph{scalar}
+(ChromaDB flat scalar metadata without \code{HasId}/\code{IsNull} predicates).
+Algorithm~\ref{alg:gen} summarizes state-aware sequence generation: maintaining
+an internal copy of $\mathcal{M}_\Theta$ guarantees $100\%$ operational
+validity, concentrates updates on live identifiers, recycles deleted
+identifiers from a bounded pool to expose resurrection bugs, places range bounds
+on the exact $0.5$ grid to exercise boundary inclusivity, perturbs stored
+vectors (60\% of queries) and duplicates vectors (10\% of inserts) to trigger
+near-ties, and pairs 35\% of filtered queries with semantically equivalent
+rewrites (MR3).
+
+\begin{algorithm}[t]
+\caption{Capability-Aware Stateful Sequence Generation}
+\label{alg:gen}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Seed $s$, length $L$, dimension $d$, metric $\sigma$, pool size $P$,
+         operation weights $W$, adapter capabilities $\mathit{cap}$
+\Ensure Valid operation sequence $\tau = [o_1, \dots, o_L]$
+\State $\mathcal{M} \gets \textsc{InitModel}(d, \sigma)$; $\tau \gets []$; $\mathit{rng} \gets \textsc{PRNG}(s)$
+\State $o_0 \gets \textsc{SampleInitialBatch}(\mathit{rng}, P, \mathit{cap})$
+\State $\mathcal{M}.\textsc{Apply}(o_0)$; $\tau.\textsc{Append}(o_0)$
+\While{$|\tau| < L$}
+  \State $k \gets \textsc{WeightedChoice}(\mathit{rng}, W)$
+  \State $\mathit{live} \gets \mathrm{dom}(\mathcal{M})$
+  \State $o \gets \textsc{SynthesizeOp}(k, \mathcal{M}, \mathit{live}, P, \mathit{cap}, \mathit{rng})$
+  \If{$o = \bot \lor \neg \mathcal{M}.\textsc{Pre}(o)$} \textbf{continue} \EndIf
+  \If{$o \in \mathcal{O}_W$} $\mathcal{M}.\textsc{Apply}(o)$ \EndIf
+  \State $\tau.\textsc{Append}(o)$
+  \If{$o \in \{\mathrm{Search},\mathrm{Count},\mathrm{Scroll}\} \land o.\mathit{flt} \ne \bot \land \mathit{rng}() < 0.35$}
+    \State $(r, F') \gets \textsc{PickEquivRewrite}(o.\mathit{flt}, \mathit{cap}, \mathit{rng})$
+    \State $\tau.\textsc{Append}(\textsc{WithFilter}(o, F', \mathit{tag}=r))$ \Comment{Inline MR3}
+  \EndIf
+\EndWhile
+\State \Return $\tau$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Exact Oracles, Metamorphic Relations, and Algebraic Laws}
+\label{sec:oracles_impl}
+
+Table~\ref{tab:oracles} lists the 21 checks in \sys{}: exact per-query
+oracles (O1--O9, E1), exact metamorphic and algebraic relations (MR1--MR7),
+asynchronous/concurrent oracles (O10--O11), and approximate warnings (A1--A2).
+
+\begin{table}[t]
+\caption{Complete oracle and metamorphic relation suite in \sys{}. Only A1
+and A2 depend on ANN approximation and are never reported as bugs.}
+\label{tab:oracles}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llp{4.7cm}@{}}
+\toprule
+ID & Class & Contract property checked\\
+\midrule
+O1 & Exact & No phantom (deleted or never-inserted) ID returned\\
+O2 & Exact & Every returned point satisfies the query filter\\
+O3 & Exact & \code{Scroll} and \code{Retrieve} omit no qualifying live point\\
+O4 & Exact & \code{Count} matches exact cardinality $|L_\Theta(S,F)|$\\
+O5 & Exact & Exact-mode top-$k$ matches brute force up to ties ($\theta_{\mathrm{exact}}$)\\
+O6 & Exact & Every returned score matches true $\sigma(\vec{v}_S(i),\vec{q})$ within $\varepsilon$\\
+O7/O8 & Exact & Returned payload / vector equals latest write\\
+O9 & Exact & Search results sorted monotonically with no duplicate IDs\\
+E1 & Exact & Valid operation raises no unexpected exception\\
+\midrule
+MR1 & Exact & Repeating every write leaves exact probes unchanged\\
+MR2 & Exact & Swapping adjacent disjoint-ID writes leaves state unchanged\\
+MR3 & Exact & Equivalent filter rewrite (8 rules) gives identical answers\\
+MR4 & Exact & Mutated collection agrees with fresh load of its own points\\
+MR5 & Exact & Creating scalar/payload indexes first preserves exact answers\\
+MR6 & Exact & Contradiction $=0$, TLP-V partitioning, range monotonicity\\
+MR7 & Exact & Persistent storage reopen preserves exact probe answers\\
+\midrule
+O10 & Temporal & Post-quiescence state after \code{wait=false} matches $\mathcal{M}_\Theta$\\
+O11 & Temporal & In-flight concurrent reads see no phantom IDs or torn payloads\\
+\midrule
+A1/A2 & Approx & ANN recall@$k < 0.5$ or short result list (warnings only)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{Lock-step execution and capability guarding}
+When driving an ANN-only engine with $\theta_{\mathrm{exact}} = \mathrm{false}$
+(ChromaDB), the executor replaces O5 on \code{Search} with the ANN-safe subset
+(O1, O2, O6, O7, O9, E1) and keeps the exact checks on \code{Count}, \code{Scroll}, \code{Retrieve}, and MR1--MR7.
+
+\paragraph*{Model-free algebraic laws (MR6) and persistence (MR7)}
+After executing a sequence's write history $\tau_W$, \code{MR6} issues three
+sets of model-free probes: (i)~conjunctive and disjunctive contradictions
+($P \land \neg P$ and $\mathrm{should}[P] \land \neg P$) across Boolean,
+keyword, integer, and float fields, asserting count~$= 0$; (ii)~TLP-V
+partitioning checks asserting $\mathrm{Count}(F) = \mathrm{Count}(F \land P) +
+\mathrm{Count}(F \land \neg P)$ and disjoint scroll union (under
+$\theta_{\mathrm{3vl}} = \mathrm{2vl}$); and (iii)~range monotonicity checks
+asserting $\mathrm{Scroll}(k > b) \subseteq \mathrm{Scroll}(k \ge b)$.
+\code{MR7} snapshots 23 exact probes on the mutated collection, closes and
+reopens the persistent database or client on the same storage directory, and
+re-evaluates all probes to detect lost WAL buffers or corrupted persisted
+indexes.
+
+\subsection{Forcing Background Reorganisation, High-Dimensional Graph Traversal, and Concurrency}
+\label{sec:stress}
+
+Default production thresholds defer compaction and indexing until thousands of
+points accumulate. For Qdrant, \sys{} creates collections under a \emph{stress
+profile} (\code{deleted\_threshold=0.05}, \code{vacuum\_min\_vector\_number=100},
+\code{default\_segment\_number=2}, \code{indexing\_threshold=1\,KB},
+\code{flush\_interval\_sec=1}, HNSW $m{=}8$, minimum full-scan threshold
+10\,KB) seeded with 150--250 points from a 400-ID pool.
+
+\paragraph*{Forcing HNSW traversal ($d{=}128$)}
+Because Qdrant rejects \code{full\_scan\_threshold} below 10\,KB, 200
+8-dimensional float32 vectors occupy only 6.4\,KB and frequently fall back to
+brute-force scans. \sys{} introduces a \emph{high-dimensional graph-forced
+regime} ($d{=}128$, initial batch 450--550 points, $>250\,\mathrm{KB}$ raw
+vectors $\gg 10\,\mathrm{KB}$), forcing HNSW construction and filtered graph
+traversal under continuous mutation.
+
+\paragraph*{Asynchronous and concurrent execution (\code{O10}, \code{O11})}
+To test non-blocking writes (\code{wait=false}) interleaved with concurrent
+readers, \sys{} precomputes both the final sequential reference state
+$S_{\mathrm{final}}$ and the set of all legal historical payloads
+$\mathcal{H}(i) = \{p_{S_t}(i) \mid 0 \le t \le n\}$ for every identifier
+$i \in \bigcup_t \mathrm{dom}(S_t)$. A writer thread streams all writes with
+\code{wait=false} while a concurrent reader thread continuously executes
+filtered searches and scrolls, flagging \code{O11} if any returned identifier
+never existed or carries a torn payload absent from $\mathcal{H}(i)$. Once all
+writes finish, a waited barrier plus collection-\emph{green} wait establishes
+quiescence, after which \code{O10} verifies exact convergence against
+$S_{\mathrm{final}}$ across all 23 probes.
+
+\paragraph*{Cross-engine lifecycle stress}
+On LanceDB, \code{CreateIndex} builds real Rust \code{BTREE}, \code{BITMAP},
+and \code{LABEL\_LIST} scalar indexes while \code{Rebuild} runs full fragment
+compaction and deletion-vector materialisation via
+\code{optimize(cleanup\_older\_than=0)}. On DuckDB-VSS, collections initialize
+a persistent HNSW index (\code{hnsw\_enable\_experimental\_persistence=true}),
+\code{CreateIndex} creates ART scalar indexes, and \code{Rebuild} invokes
+\code{PRAGMA hnsw\_compact\_index} followed by \code{CHECKPOINT}. On ChromaDB,
+\code{Rebuild} and \code{Restart} exercise persistent SQLite/HNSWlib client
+reopen cycles.
+
+\subsection{Reproducibility-Gated Minimisation}
+\label{sec:shrink}
+
+Algorithm~\ref{alg:shrink} reduces each violation in three phases: (1)~delta
+debugging (\code{ddmin}~\cite{zeller2002dd}) over operations, (2)~point-level
+removal inside multi-point batch upserts, and (3)~1-minimal single-operation
+pruning. Because background-timing bugs are intermittent, each failure is first
+replayed three times to measure its reproduction rate; candidates during
+minimisation pass if they fail in either of two replays. Operations whose
+preconditions fail after pruning are skipped in lock-step in both SUT and
+model, so every candidate remains a valid sequence.
+
+\begin{algorithm}[t]
+\caption{Reproducibility-Gated Three-Phase Delta Debugging}
+\label{alg:shrink}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Failing prefix $\tau$, target oracle $O$, SUT $\mathcal{E}$, retries $r \in \{1,2\}$
+\Ensure 1-minimal sequence $\tau^*$ and reproduction score $\rho \in \{0..3\}$
+\State $\mathit{pred}(\sigma) \triangleq \exists\, j \le r:\; O \in \textsc{Run}(\mathcal{E}, \sigma).\mathit{violations}$
+\State $\rho \gets \sum_{t=1}^{3} \mathbb{I}[\mathit{pred}(\tau)]$ \Comment{Measure flakiness}
+\If{$\rho = 0$} \Return $(\tau, 0)$ \EndIf
+\State $\tau_1 \gets \textsc{DDMin}(\tau, \mathit{pred})$ \Comment{Phase 1: chunk removal}
+\State $\tau_2 \gets \textsc{ShrinkBatchPoints}(\tau_1, \mathit{pred})$ \Comment{Phase 2: trim upsert points}
+\State $\tau^* \gets \textsc{OneMinimal}(\tau_2, \mathit{pred})$ \Comment{Phase 3: fixpoint pruning}
+\State \Return $(\tau^*, \rho)$
+\end{algorithmic}
+\end{algorithm}

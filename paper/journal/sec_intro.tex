@@ -1,0 +1,129 @@
+\section{Introduction}
+\label{sec:intro}
+
+\IEEEPARstart{V}{ector} database management systems (VDBMSs) sit at the core of
+retrieval-augmented generation (RAG)~\cite{lewis2020rag}, semantic search, and
+multimodal retrieval. Application pipelines embed documents into dense
+high-dimensional vectors, attach structured metadata (\emph{payloads}), and
+issue hybrid queries that combine vector similarity with Boolean metadata
+filters~\cite{pan2024survey}. Because exact $k$-nearest-neighbour ($k$-NN)
+search scales linearly as $O(nd)$, production VDBMSs rely on approximate
+nearest-neighbour (ANN) indexes such as HNSW~\cite{malkov2020hnsw} and
+IVF-PQ~\cite{johnson2021faiss}, increasingly weaving metadata filtering directly
+into graph traversal or columnar scan plans~\cite{gollapudi2023filtered,patel2024acorn}.
+When a VDBMS silently returns a deleted document, exposes stale metadata,
+violates a user's access-control filter, or duplicates a primary key, no
+exception is thrown: downstream language models simply ground their answers in
+revoked or wrong context.
+
+Empirical studies confirm that such silent logic failures dominate real-world
+VDBMS defects. Wang et al.\ analyzed 321 defects across Milvus, Qdrant, Chroma,
+and Weaviate and found that 43.0\% were incorrect-behaviour bugs compared with
+23.1\% crashes or hangs~\cite{wang2025roadmap}; Xie et al.\ examined 1{,}671
+bug-fix pull requests across 15 VDBMSs and reported that more than half of all
+user-visible symptoms are functional failures~\cite{xie2025bugs}. Automated
+VDBMS testing, however, has mostly targeted crashes and performance: VDBFuzz finds
+crashes and runtime exceptions via boundary-value
+fuzzing~\cite{wang2026vdbfuzz}, while most evaluation suites measure recall and
+latency on static, immutable datasets~\cite{rashmiks2026eval}.
+
+Two structural challenges explain this gap. First is the \emph{ANN oracle
+problem}~\cite{barr2015oracle,wang2025roadmap}: two valid ANN indexes may
+legitimately return different approximate top-$k$ lists, so a naive
+differential check against a brute-force baseline, or between two VDBMSs,
+raises false alarms unless approximate ranking is separated from exact
+invariants. Second is \emph{stateful reorganisation across heterogeneous
+architectures}. Production VDBMSs continuously mutate collections while
+background or explicit lifecycle processes reclaim tombstones, merge segments
+or columnar fragments, rebuild HNSW/IVF graphs, update secondary scalar
+indexes, and flush write-ahead logs (WALs)~\cite{qdrant_optimizer,lancedb_docs,duckdb_vss_docs}.
+Each of these transitions is a point where a deleted vector can reappear or an
+indexed filter can diverge from the underlying data, and load-once benchmarks
+never reach these states.
+
+\paragraph*{Key insight}
+Approximation in a VDBMS affects \emph{only} which subset of qualifying near
+neighbours an ANN index selects and in what order. Most other correctness
+obligations do not depend on approximation at all: a deleted point must never be returned, every returned point must satisfy
+the filter, exact scans and primary-key retrievals must be complete and carry
+the latest payload and vector, counts must be exact, reported similarity scores
+must match the returned point's true vector distance, algebraic filter
+identities ($P \land \neg P = \emptyset$ and query partitioning) must hold
+identically with and without scalar indexes, and acknowledged writes must
+survive compaction, restarts, and upgrades. Vendors document many of these
+promises. Once the corner cases that the documentation leaves open are fixed
+in an explicit semantic parameter vector $\Theta$, any contradiction between a
+VDBMS and its contract is either an implementation defect or a documentation
+defect, and both can be reported.
+
+\paragraph*{Approach}
+We present \sys{}, a black-box, contract-aware stateful tester for VDBMSs
+with different storage architectures. First, we
+model a stateful VDBMS as a parameterized transition system
+$\mathcal{M}_\Theta$ and prove that exact per-query oracles (O1--O9, E1) and
+model-free history and algebraic metamorphic relations (MR1--MR7) are formally
+sound (no false positives modulo $\Theta$) for \emph{any} valid ANN operator.
+Second, we implement capability-aware stateful generation that produces only
+valid operations while stressing background vacuum/merge/compaction,
+high-dimensional graph-forced traversal ($d{=}128$), asynchronous writes
+interleaved with concurrent readers (\code{O10}, \code{O11}), and ungraceful
+crash-restarts (\code{Q10}, \code{MR7}). Third, adapters connect the tester to
+four production engines with four different storage designs:
+\textbf{Qdrant} (Rust segments + copy-on-write proxies), \textbf{ChromaDB}
+(SQLite + HNSWlib, ANN-only), \textbf{LanceDB} (Rust Arrow/Lance MVCC fragments
++ deletion vectors + scalar BTree/Bitmap indexes), and \textbf{DuckDB-VSS}
+(C++ analytical row-groups + persistent HNSW extension). Every exact violation
+is verified for reproducibility and shrunk by three-phase delta debugging into
+a standalone, self-checking reproducer.
+
+\paragraph*{Contributions}
+This article makes six contributions:
+\begin{enumerate}
+  \item \textbf{Formal approximation-independence theory (Section~\ref{sec:formal}):}
+        A parameterized transition semantics $\mathcal{M}_\Theta$ and soundness
+        theorems proving that exact per-query oracles (O1--O9, E1), history
+        metamorphic relations (MR1--MR5, MR7), and model-free algebraic filter
+        laws (MR6: contradiction absorption, TLP-V query partitioning, and
+        range monotonicity) incur zero false positives modulo declared semantic
+        parameters $\Theta$.
+  \item \textbf{\sys{} cross-architecture framework (Section~\ref{sec:approach}):}
+        An open-source stateful tester featuring capability-aware generation,
+        pluggable adapters for four heterogeneous VDBMSs, high-dimensional
+        graph-forced execution ($d{=}128$), asynchronous/concurrent oracles
+        (\code{O10}--\code{O11}), crash-restart testing, and 3-phase delta
+        debugging.
+  \item \textbf{Longitudinal study across 23 Qdrant releases (Section~\ref{sec:eval_qdrant}):}
+        Detection of three multi-year silent defects: permanent deletion
+        resurrection under cancelled optimisations (D1, 1.10.1--1.19.0),
+        dropped live points in exact filtered search (D2, 1.10.1--1.18.0), and
+        ignored negations on indexed fields (D3, 1.15.0--1.19.2). D1 and D2
+        had already been fixed upstream when we detected them in older
+        releases; D3 was present in the then-latest release, 1.19.2, and was
+        fixed independently by the vendor shortly before our campaign. We
+        localise D1 and D2 black-box via fixed-client release bisection and
+        operation ablation, show that D1 survives restarts and server
+        upgrades, and test Qdrant~1.20.3 under graph-forced,
+        asynchronous/concurrent, and crash-restart regimes.
+  \item \textbf{Cross-vendor evaluation and contract divergence audit (Section~\ref{sec:eval_crossvendor}):}
+        A contract audit and stateful testing study spanning
+        Qdrant~1.20.3, ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1,
+        finding a four-way batch duplicate-ID incompatibility (including
+        permanent primary-key duplication in LanceDB that survives compaction
+        and reopen, present since at least 0.21.0, and first-write-wins in
+        DuckDB), a segfault in DuckDB's \code{vss} extension when an empty
+        HNSW index is compacted twice (found by \code{MR1\_idempotence},
+        confirmed on Linux and Windows and in releases 1.4.4--2.0.1), zero
+        vectors dropped from Cosine search in LanceDB and \code{NaN} distances
+        in DuckDB, and cross-path \code{null} divergence in Qdrant.
+  \item \textbf{A 20-fault benchmark with statistical comparison (Section~\ref{sec:eval_seeded}):}
+        Evaluating five configurations across 20 silent faults (60 runs each)
+        with Fisher's exact test, Mann--Whitney $U$, Vargha--Delaney
+        $\hat{A}_{12}$, and Wilson 95\% confidence intervals, showing 60/60
+        detection (median 1.0 sequence, median 3-operation shrunk reports) and
+        demonstrating how \code{MR6} detects D3-class faults on the first
+        sequence without a reference model.
+  \item \textbf{Dimensionality overhead analysis and practitioner guidelines (Sections~\ref{sec:eval_crossvendor}--\ref{sec:discussion}):}
+        Measurements of reference-model overhead up to $d{=}384$, and
+        specification and CI testing guidelines for VDBMS vendors and
+        RAG engineers.
+\end{enumerate}

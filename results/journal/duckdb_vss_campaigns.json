@@ -1,0 +1,46 @@
+{
+  "Cosine": {
+    "sequences": 15,
+    "ops_generated": 675,
+    "ops_executed": 675,
+    "ops_skipped": 0,
+    "valid_op_rate": 1.0,
+    "kinds": {
+      "upsert": 122,
+      "retrieve": 23,
+      "restart": 27,
+      "search": 146,
+      "overwrite_payload": 25,
+      "delete_payload": 20,
+      "rebuild": 11,
+      "delete": 39,
+      "set_payload": 51,
+      "delete_filter": 33,
+      "scroll": 42,
+      "update_vector": 29,
+      "set_payload_filter": 28,
+      "count": 64,
+      "create_index": 15
+    },
+    "transition_coverage": 39,
+    "warnings": {},
+    "n_findings": 0,
+    "seconds": 516.94,
+    "null_semantics": {
+      "mode": "declared",
+      "modelled_deletes": true,
+      "observed_deletes": null
+    },
+    "disabled_ops": [],
+    "weight_overrides": {
+      "restart": 0.04
+    },
+    "timing_breakdown": {
+      "gen_sec": 0.468,
+      "exec_sec": 60.361,
+      "mr_sec": 456.109,
+      "shrink_sec": 0.0
+    },
+    "findings_summary": []
+  }
+}

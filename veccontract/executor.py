@@ -64,10 +64,13 @@ def run_sequence(system, ops: Sequence[O.Op], dim: int, distance: str,
             res.observations[step] = obs
         if oracle_mode == "crash":
             continue
-        for v in check(op, step, ref, obs, recall_threshold):
+        check_op = op
+        if isinstance(op, O.Search) and op.exact and not getattr(system, "supports_exact_search", True):
+            check_op = O.Search(op.vector, op.flt, op.k, exact=False, equiv_of=op.equiv_of, rule=op.rule)
+        for v in check(check_op, step, ref, obs, recall_threshold):
             (res.violations if v.kind == "EXACT" else res.warnings).append(v)
         g = getattr(op, "equiv_of", None)
-        if isinstance(op, O.Search) and not op.exact:
+        if isinstance(op, O.Search) and (not op.exact or not getattr(system, "supports_exact_search", True)):
             g = None   # ANN answers may legitimately differ between equivalent filters
         if g is not None:
             if g in groups and groups[g][0].kind == op.kind:

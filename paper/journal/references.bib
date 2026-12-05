@@ -1,0 +1,462 @@
+% ---------------------------------------------------------------
+% references.bib -- verified against CrossRef / arXiv / vendor docs
+% ---------------------------------------------------------------
+
+% ===== Vector databases: systems, surveys, indexes =====
+
+@article{pan2024survey,
+  author  = {James Jie Pan and Jianguo Wang and Guoliang Li},
+  title   = {Survey of Vector Database Management Systems},
+  journal = {The VLDB Journal},
+  volume  = {33},
+  number  = {5},
+  pages   = {1591--1615},
+  year    = {2024},
+  doi     = {10.1007/s00778-024-00864-x}
+}
+
+@article{malkov2020hnsw,
+  author  = {Yu A. Malkov and D. A. Yashunin},
+  title   = {Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {42},
+  number  = {4},
+  pages   = {824--836},
+  year    = {2020},
+  doi     = {10.1109/TPAMI.2018.2889473}
+}
+
+@article{johnson2021faiss,
+  author  = {Jeff Johnson and Matthijs Douze and Herv{\'e} J{\'e}gou},
+  title   = {Billion-Scale Similarity Search with {GPUs}},
+  journal = {IEEE Transactions on Big Data},
+  volume  = {7},
+  number  = {3},
+  pages   = {535--547},
+  year    = {2021},
+  doi     = {10.1109/TBDATA.2019.2921572}
+}
+
+@inproceedings{wang2021milvus,
+  author    = {Jianguo Wang and Xiaomeng Yi and Rentong Guo and Hai Jin and Peng Xu and Shengjun Li and Xiangyu Wang and Xiangzhou Guo and Chengming Li and Xiaohai Xu and Kun Yu and Yuxing Yuan and Yinghao Zou and Jiquan Long and Yudong Cai and Zhenxiang Li and Zhifeng Zhang and Yihua Mo and Jun Gu and Ruiyi Jiang and Yi Wei and Charles Xie},
+  title     = {Milvus: A Purpose-Built Vector Data Management System},
+  booktitle = {Proceedings of the 2021 International Conference on Management of Data (SIGMOD)},
+  pages     = {2614--2627},
+  year      = {2021},
+  doi       = {10.1145/3448016.3457550}
+}
+
+@inproceedings{gollapudi2023filtered,
+  author    = {Siddharth Gollapudi and Neel Karia and Varun Sivashankar and Ravishankar Krishnaswamy and Nikit Begwani and Swapnil Raz and Yiyong Lin and Yin Zhang and Neelam Mahapatro and Premkumar Srinivasan and Amit Singh and Harsha Vardhan Simhadri},
+  title     = {{Filtered-DiskANN}: Graph Algorithms for Approximate Nearest Neighbor Search with Filters},
+  booktitle = {Proceedings of the ACM Web Conference 2023 (WWW)},
+  pages     = {3406--3416},
+  year      = {2023},
+  doi       = {10.1145/3543507.3583552}
+}
+
+@article{patel2024acorn,
+  author  = {Liana Patel and Peter Kraft and Carlos Guestrin and Matei Zaharia},
+  title   = {{ACORN}: Performant and Predicate-Agnostic Search Over Vector Embeddings and Structured Data},
+  journal = {Proceedings of the ACM on Management of Data},
+  volume  = {2},
+  number  = {3},
+  year    = {2024},
+  doi     = {10.1145/3654923}
+}
+
+@inproceedings{lewis2020rag,
+  author    = {Patrick Lewis and Ethan Perez and Aleksandra Piktus and others},
+  title     = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020},
+  eprint    = {2005.11401},
+  archivePrefix = {arXiv}
+}
+
+@misc{rashmiks2026eval,
+  author = {Ashen Rashmiks and Tiroshan Madushanka},
+  title  = {A Comprehensive Empirical Evaluation of Vector Database Systems for Approximate Nearest Neighbor Search: Performance, Quality, and Resource Trade-offs},
+  year   = {2026},
+  eprint = {2608.12812},
+  archivePrefix = {arXiv},
+  note   = {Preprint}
+}
+
+% ===== Testing / reliability of vector databases =====
+
+@misc{wang2025roadmap,
+  author = {Shenao Wang and Yanjie Zhao and Yinglin Xie and Zhao Liu and Xinyi Hou and Quanchen Zou and Haoyu Wang},
+  title  = {Towards Reliable Vector Database Management Systems: A Software Testing Roadmap for 2030},
+  year   = {2025},
+  eprint = {2502.20812},
+  archivePrefix = {arXiv},
+  note   = {Preprint}
+}
+
+@misc{xie2025bugs,
+  author = {Yinglin Xie and Xinyi Hou and Yanjie Zhao and Shenao Wang and Kai Chen and Haoyu Wang},
+  title  = {Toward Understanding Bugs in Vector Database Management Systems},
+  year   = {2025},
+  eprint = {2506.02617},
+  archivePrefix = {arXiv},
+  note   = {Published at Internetware 2026}
+}
+
+@inproceedings{wang2026vdbfuzz,
+  author    = {Shenao Wang and Zhao Liu and Yanjie Zhao and Quanchen Zou and Haoyu Wang},
+  title     = {{VDBFuzz}: Understanding and Detecting Crash Bugs in Vector Database Management Systems},
+  booktitle = {Proceedings of the IEEE/ACM 48th International Conference on Software Engineering (ICSE)},
+  pages     = {3360--3371},
+  year      = {2026},
+  doi       = {10.1145/3744916.3773139}
+}
+
+@inproceedings{wang2024metmap,
+  author    = {Guanyu Wang and Yuekang Li and Yi Liu and Gelei Deng and Tianlin Li and Guosheng Xu and Yang Liu and Haoyu Wang and Kailong Wang},
+  title     = {{MeTMaP}: Metamorphic Testing for Detecting False Vector Matching Problems in {LLM} Augmented Generation},
+  booktitle = {Proceedings of the IEEE/ACM First International Conference on AI Foundation Models and Software Engineering (FORGE)},
+  pages     = {12--23},
+  year      = {2024},
+  doi       = {10.1145/3650105.3652297}
+}
+
+% ===== Logic-bug testing of (relational / graph) DBMSs =====
+
+@inproceedings{rigger2020pqs,
+  author    = {Manuel Rigger and Zhendong Su},
+  title     = {Testing Database Engines via Pivoted Query Synthesis},
+  booktitle = {14th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {667--682},
+  year      = {2020}
+}
+
+@article{rigger2020tlp,
+  author  = {Manuel Rigger and Zhendong Su},
+  title   = {Finding Bugs in Database Systems via Query Partitioning},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {4},
+  number  = {OOPSLA},
+  year    = {2020},
+  doi     = {10.1145/3428279}
+}
+
+@inproceedings{rigger2020norec,
+  author    = {Manuel Rigger and Zhendong Su},
+  title     = {Detecting Optimization Bugs in Database Engines via Non-Optimizing Reference Engine Construction},
+  booktitle = {Proceedings of the 28th ACM Joint European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE)},
+  pages     = {1140--1152},
+  year      = {2020},
+  doi       = {10.1145/3368089.3409710}
+}
+
+@misc{zhong2025sqlancerpp,
+  author = {Suyang Zhong and Manuel Rigger},
+  title  = {Scaling Automated Database System Testing},
+  year   = {2025},
+  eprint = {2503.21424},
+  archivePrefix = {arXiv},
+  note   = {Preprint}
+}
+
+@article{alvaro2023queue,
+  author  = {Peter Alvaro and Manuel Rigger},
+  title   = {Research for Practice: Automatically Testing Database Systems},
+  journal = {ACM Queue},
+  volume  = {21},
+  number  = {6},
+  pages   = {128--135},
+  year    = {2023},
+  doi     = {10.1145/3639449}
+}
+
+@article{zhuang2023graph,
+  author  = {Zeyang Zhuang and Penghui Li and Pingchuan Ma and Wei Meng and Shuai Wang},
+  title   = {Testing Graph Database Systems via Graph-Aware Metamorphic Relations},
+  journal = {Proceedings of the VLDB Endowment},
+  volume  = {17},
+  number  = {4},
+  pages   = {836--848},
+  year    = {2023},
+  doi     = {10.14778/3636218.3636236}
+}
+
+@inproceedings{jiang2024graph,
+  author    = {Yuancheng Jiang and Jiahao Liu and Jinsheng Ba and Roland H. C. Yap and Zhenkai Liang and Manuel Rigger},
+  title     = {Detecting Logic Bugs in Graph Database Management Systems via Injective and Surjective Graph Query Transformation},
+  booktitle = {Proceedings of the IEEE/ACM 46th International Conference on Software Engineering (ICSE)},
+  year      = {2024},
+  doi       = {10.1145/3597503.3623307}
+}
+
+@inproceedings{liu2024gspo,
+  author    = {Shuang Liu and Junhao Lan and Xiaoning Du and Jiyuan Li and Wei Lu and Jiajun Jiang and Xiaoyong Du},
+  title     = {Testing Graph Database Systems with Graph-State Persistence Oracle},
+  booktitle = {Proceedings of the 33rd ACM SIGSOFT International Symposium on Software Testing and Analysis (ISSTA)},
+  pages     = {666--677},
+  year      = {2024},
+  doi       = {10.1145/3650212.3680311}
+}
+
+@article{kingsbury2020elle,
+  author  = {Kyle Kingsbury and Peter Alvaro},
+  title   = {Elle: Inferring Isolation Anomalies from Experimental Observations},
+  journal = {Proceedings of the VLDB Endowment},
+  volume  = {14},
+  number  = {3},
+  pages   = {268--280},
+  year    = {2020},
+  doi     = {10.14778/3430915.3430918}
+}
+
+@article{herlihy1990linearizability,
+  author  = {Maurice P. Herlihy and Jeannette M. Wing},
+  title   = {Linearizability: A Correctness Condition for Concurrent Objects},
+  journal = {ACM Transactions on Programming Languages and Systems (TOPLAS)},
+  volume  = {12},
+  number  = {3},
+  pages   = {463--492},
+  year    = {1990},
+  doi     = {10.1145/78969.78972}
+}
+
+% ===== Metamorphic testing, oracle problem, and statistical evaluation =====
+
+@article{chen2018mt,
+  author  = {Tsong Yueh Chen and Fei-Ching Kuo and Huai Liu and Pak-Lok Poon and Dave Towey and T. H. Tse and Zhi Quan Zhou},
+  title   = {Metamorphic Testing: A Review of Challenges and Opportunities},
+  journal = {ACM Computing Surveys},
+  volume  = {51},
+  number  = {1},
+  pages   = {1--27},
+  year    = {2018},
+  doi     = {10.1145/3143561}
+}
+
+@article{segura2016survey,
+  author  = {Sergio Segura and Gordon Fraser and Ana B. Sanchez and Antonio Ruiz-Cort{\'e}s},
+  title   = {A Survey on Metamorphic Testing},
+  journal = {IEEE Transactions on Software Engineering},
+  volume  = {42},
+  number  = {9},
+  pages   = {805--824},
+  year    = {2016},
+  doi     = {10.1109/TSE.2016.2532875}
+}
+
+@article{barr2015oracle,
+  author  = {Earl T. Barr and Mark Harman and Phil McMinn and Muzammil Shahbaz and Shin Yoo},
+  title   = {The Oracle Problem in Software Testing: A Survey},
+  journal = {IEEE Transactions on Software Engineering},
+  volume  = {41},
+  number  = {5},
+  pages   = {507--525},
+  year    = {2015},
+  doi     = {10.1109/TSE.2014.2372785}
+}
+
+@article{arcuri2014hitchhiker,
+  author  = {Andrea Arcuri and Lionel Briand},
+  title   = {A Hitchhiker's Guide to Statistical Tests for Assessing Randomized Algorithms in Software Engineering},
+  journal = {Software Testing, Verification and Reliability},
+  volume  = {24},
+  number  = {3},
+  pages   = {219--250},
+  year    = {2014},
+  doi     = {10.1002/stvr.1486}
+}
+
+@article{vargha2000a12,
+  author  = {Andr{\'a}s Vargha and Harold D. Delaney},
+  title   = {A Critique and Improvement of the {CL} Common Language Effect Size Statistics of {McGraw} and {Wong}},
+  journal = {Journal of Educational and Behavioral Statistics},
+  volume  = {25},
+  number  = {2},
+  pages   = {101--132},
+  year    = {2000},
+  doi     = {10.3102/10769986025002101}
+}
+
+@article{wilson1927probable,
+  author  = {Edwin B. Wilson},
+  title   = {Probable Inference, the Law of Succession, and Statistical Inference},
+  journal = {Journal of the American Statistical Association},
+  volume  = {22},
+  number  = {158},
+  pages   = {209--212},
+  year    = {1927},
+  doi     = {10.1080/01621459.1927.10502953}
+}
+
+% ===== Stateful / model-based testing, contracts, minimisation =====
+
+@inproceedings{claessen2000quickcheck,
+  author    = {Koen Claessen and John Hughes},
+  title     = {{QuickCheck}: A Lightweight Tool for Random Testing of {Haskell} Programs},
+  booktitle = {Proceedings of the Fifth ACM SIGPLAN International Conference on Functional Programming (ICFP)},
+  pages     = {268--279},
+  year      = {2000},
+  doi       = {10.1145/351240.351266}
+}
+
+@incollection{hughes2016experiences,
+  author    = {John Hughes},
+  title     = {Experiences with {QuickCheck}: Testing the Hard Stuff and Staying Sane},
+  booktitle = {A List of Successes That Can Change the World},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9600},
+  pages     = {169--186},
+  publisher = {Springer},
+  year      = {2016},
+  doi       = {10.1007/978-3-319-30936-1_9}
+}
+
+@misc{ribeiro2026icepick,
+  author = {Ana Ribeiro and Margarida Mamede and Carla Ferreira},
+  title  = {Systematic {API} Testing Through Model Checking and Executable Contracts},
+  year   = {2026},
+  eprint = {2604.08633},
+  archivePrefix = {arXiv},
+  note   = {Preprint}
+}
+
+@article{zeller2002dd,
+  author  = {Andreas Zeller and Ralf Hildebrandt},
+  title   = {Simplifying and Isolating Failure-Inducing Input},
+  journal = {IEEE Transactions on Software Engineering},
+  volume  = {28},
+  number  = {2},
+  pages   = {183--200},
+  year    = {2002},
+  doi     = {10.1109/32.988498}
+}
+
+@inproceedings{regehr2012creduce,
+  author    = {John Regehr and Yang Chen and Pascal Cuoq and Eric Eide and Chucky Ellison and Xuejun Yang},
+  title     = {Test-Case Reduction for {C} Compiler Bugs},
+  booktitle = {Proceedings of the 33rd ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI)},
+  pages     = {335--346},
+  year      = {2012},
+  doi       = {10.1145/2254064.2254104}
+}
+
+@inproceedings{zheng2014torturing,
+  author    = {Mai Zheng and Joseph Tucek and Dachuan Huang and Feng Qin and Mark Lillibridge and Elizabeth S. Yang and Bill W. Zhao and Shashank Singh},
+  title     = {Torturing Databases for Fun and Profit},
+  booktitle = {11th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {449--464},
+  year      = {2014}
+}
+
+@inproceedings{pillai2014alice,
+  author    = {Thanumalayan Sankaranarayana Pillai and Vijay Chidambaram and Ramnatthan Alagappan and Samer Al-Kiswany and Andrea C. Arpaci-Dusseau and Remzi H. Arpaci-Dusseau},
+  title     = {All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications},
+  booktitle = {11th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {433--448},
+  year      = {2014}
+}
+
+% ===== Vendor documentation (the "contracts") =====
+
+@misc{qdrant_payload,
+  author       = {{Qdrant}},
+  title        = {Payload},
+  howpublished = {\url{https://qdrant.tech/documentation/manage-data/payload/}},
+  year         = {2026}
+}
+
+@misc{qdrant_points,
+  author       = {{Qdrant}},
+  title        = {Points},
+  howpublished = {\url{https://qdrant.tech/documentation/manage-data/points/}},
+  year         = {2026}
+}
+
+@misc{qdrant_optimizer,
+  author       = {{Qdrant}},
+  title        = {Optimizer},
+  howpublished = {\url{https://qdrant.tech/documentation/ops-optimization/optimizer/}},
+  year         = {2026}
+}
+
+@misc{qdrant_filtering,
+  author       = {{Qdrant}},
+  title        = {Filtering},
+  howpublished = {\url{https://qdrant.tech/documentation/concepts/filtering/}},
+  year         = {2026}
+}
+
+@misc{qdrant_indexing,
+  author       = {{Qdrant}},
+  title        = {Indexing},
+  howpublished = {\url{https://qdrant.tech/documentation/concepts/indexing/}},
+  year         = {2026}
+}
+
+@misc{qdrant_search,
+  author       = {{Qdrant}},
+  title        = {Search},
+  howpublished = {\url{https://qdrant.tech/documentation/search/search/}},
+  year         = {2026}
+}
+
+@misc{chroma_docs,
+  author       = {{Chroma}},
+  title        = {Chroma Documentation: Metadata Filtering and Collection API},
+  howpublished = {\url{https://docs.trychroma.com/}},
+  year         = {2026}
+}
+
+@misc{lancedb_docs,
+  author       = {{LanceDB}},
+  title        = {LanceDB Documentation: Vector Search, Scalar Indexes, and Compaction},
+  howpublished = {\url{https://lancedb.github.io/lancedb/}},
+  year         = {2026}
+}
+
+@misc{duckdb_vss_docs,
+  author       = {{DuckDB}},
+  title        = {Vector Similarity Search ({VSS}) Extension Documentation},
+  howpublished = {\url{https://duckdb.org/docs/extensions/vss.html}},
+  year         = {2026}
+}
+
+@misc{milvus_consistency,
+  author       = {{Milvus}},
+  title        = {Consistency},
+  howpublished = {\url{https://milvus.io/docs/consistency.md}},
+  note         = {Milvus 2.4 documentation},
+  year         = {2026}
+}
+
+@misc{qdrant_pr10364,
+  author       = {{Qdrant}},
+  title        = {Fix proxied changes dropped when an optimization fails},
+  howpublished = {Pull request \#10364, \url{https://github.com/qdrant/qdrant/pull/10364}},
+  note         = {Merged 31 August 2026, released in Qdrant 1.19.1},
+  year         = {2026}
+}
+
+@misc{qdrant_pr9072,
+  author       = {{Qdrant}},
+  title        = {Introduce Collection model testing},
+  howpublished = {Pull request \#9072, \url{https://github.com/qdrant/qdrant/pull/9072}},
+  note         = {Merged 12 June 2026},
+  year         = {2026}
+}
+
+@misc{qdrant_pr9116,
+  author       = {{Qdrant}},
+  title        = {Fix proxy deleted\_mask race dropping live points from filtered search},
+  howpublished = {Pull request \#9116, \url{https://github.com/qdrant/qdrant/pull/9116}},
+  note         = {Released in Qdrant 1.18.1},
+  year         = {2026}
+}
+
+@misc{qdrant_pr11075,
+  author       = {{Qdrant}},
+  title        = {Don't skip post-filtering for filters with must\_not},
+  howpublished = {Pull request \#11075, \url{https://github.com/qdrant/qdrant/pull/11075}},
+  note         = {Merged 10 October 2026; shipped in Qdrant 1.20.x; fixes issue \#11056},
+  year         = {2026}
+}

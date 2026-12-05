@@ -1,0 +1,64 @@
+\section{Experimental Design}
+\label{sec:setup}
+
+We evaluate \sys{} through eight research questions spanning controlled
+fault-injection benchmarks, two years of Qdrant releases, extended stress
+regimes on Qdrant~1.20.3, cross-vendor testing across three additional
+production VDBMSs, and runtime overhead analysis:
+
+\begin{itemize}
+  \item \textbf{RQ1 (Detection Effectiveness):} Does \sys{} detect diverse
+        silent logic, indexing, compaction, and durability faults reliably and
+        rapidly?
+  \item \textbf{RQ2 (False-Alarm Freedom):} Do the exact oracles avoid false
+        positives on fault-free implementations and independent reference
+        implementations?
+  \item \textbf{RQ3 (Component Ablation \& MR6 Impact):} What is the
+        statistically measurable contribution of state-aware generation,
+        per-query logic oracles, and model-free metamorphic/algebraic relations
+        (MR1--MR6)?
+  \item \textbf{RQ4 (Report Minimality):} How compact are the 1-minimal
+        reproducers produced by three-phase delta debugging?
+  \item \textbf{RQ5 (Longitudinal Real-World Defects in Qdrant):} What real
+        silent defects does \sys{} uncover across 23 Qdrant releases
+        (1.10.1--1.20.3), how long did they persist, and which ingredients are
+        required to detect them?
+  \item \textbf{RQ6 (Extended Production Regimes on Qdrant~1.20.3):} Does the
+        latest Qdrant release honour its contracts under high-dimensional
+        graph-forced search ($d{=}128$), asynchronous writes (\code{wait=false})
+        with concurrent readers, and ungraceful crash-restarts?
+  \item \textbf{RQ7 (Cross-Vendor Generality \& Contract Divergences):} Does
+        \sys{} generalize across ChromaDB, LanceDB, and DuckDB-VSS, and
+        what silent defects or under-specified semantic divergences exist
+        across production VDBMSs?
+  \item \textbf{RQ8 (Scalability and Overhead):} What fraction of wall-clock
+        time is consumed by the brute-force reference model across vector
+        dimensions $d \in \{8, 64, 128, 384\}$?
+\end{itemize}
+
+\paragraph*{Statistical methodology}
+Following established guidelines for evaluating randomized software testing
+techniques~\cite{arcuri2014hitchhiker}, we evaluate dichotomous detection
+outcomes using one-sided and two-sided \emph{Fisher's exact test}, compare
+skewed sequences-to-detection distributions with the non-parametric
+\emph{Mann--Whitney $U$ test}, and quantify effect magnitude with the
+\emph{Vargha--Delaney $\hat{A}_{12}$ probabilistic superiority
+statistic}~\cite{vargha2000a12} (where $\hat{A}_{12} > 0.71$ denotes a large
+effect in favour of faster detection). For all binomial proportions and
+intermittent reproduction rates, we report two-sided 95\% \emph{Wilson score
+confidence intervals}~\cite{wilson1927probable}. Because runs on the same
+seeded fault are not independent, we complement run-level tests with paired
+fault-level tests: an exact McNemar test on per-fault detection and a
+Wilcoxon signed-rank test on per-fault detection rates.
+
+\paragraph*{Execution environments}
+Historical Qdrant release campaigns (1.10.1--1.19.2) ran on a dedicated Linux
+container (2 vCPUs, 7\,GB RAM) using official Qdrant x86\_64 release binaries,
+one campaign at a time. All \sys{} experiments—the 20-fault benchmark,
+cross-vendor contract audit, Qdrant~1.20.3 extended regimes, and
+ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1 campaigns—ran on a
+12-logical-core Windows~11 workstation with 16\,GB RAM running Python~3.14 and
+official native binaries/packages. To rule out platform-specific artefacts, we
+re-ran every LanceDB and DuckDB reproducer on Linux (Ubuntu under WSL2,
+x86\_64, Python~3.14) with the same package versions, and on older releases of
+both engines to bound how long each behaviour has existed.

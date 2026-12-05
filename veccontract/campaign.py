@@ -17,11 +17,17 @@ from .shrink import any_of, make_predicate, repro_script, shrink
 
 # Configurations compared in the evaluation (paper RQ1/RQ3):
 CONFIGS = {
-    "vecc":          dict(gen="stateful", oracle="full",  mr=True),   # VecContract
-    "stateful_crash": dict(gen="stateful", oracle="crash", mr=False),  # ablation: no logic oracles
-    "random_full":   dict(gen="random",   oracle="full",  mr=False),  # ablation: no state-aware generation
-    "random_crash":  dict(gen="random",   oracle="crash", mr=False),  # baseline: random API testing + crash oracle
-    "mr_only":       dict(gen="stateful", oracle="crash", mr=True),   # ablation: metamorphic relations, no model oracles
+    "vecc":          dict(gen="stateful", oracle="full",  mr=True,
+                          relations=("MR1_idempotence", "MR2_order", "MR4_fresh_rebuild", "MR5_index_transparency")),
+    "vecc_v2":       dict(gen="stateful", oracle="full",  mr=True,
+                          relations=("MR1_idempotence", "MR2_order", "MR4_fresh_rebuild", "MR5_index_transparency",
+                                     "MR6_algebraic_laws", "MR7_persistence_invariance")),
+    "stateful_crash": dict(gen="stateful", oracle="crash", mr=False, relations=()),  # ablation: no logic oracles
+    "random_full":   dict(gen="random",   oracle="full",  mr=False, relations=()),  # ablation: no state-aware generation
+    "random_crash":  dict(gen="random",   oracle="crash", mr=False, relations=()),  # baseline: random API testing + crash oracle
+    "mr_only":       dict(gen="stateful", oracle="crash", mr=True,
+                          relations=("MR1_idempotence", "MR2_order", "MR4_fresh_rebuild", "MR5_index_transparency",
+                                     "MR6_algebraic_laws")),
 }
 
 
@@ -87,10 +93,18 @@ def _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_p
     # a server's background work makes some failures intermittent: let the shrinker retry once
     shrink_attempts = 2 if str(server_url).startswith("http") else 1
     t0 = time.time()
+    t_gen = t_exec = t_mr = t_shrink = 0.0
+    rels = cfg.get("relations", ("MR1_idempotence", "MR2_order", "MR4_fresh_rebuild", "MR5_index_transparency"))
+    schema_mode = ("scalar" if not getattr(system, "supports_arrays", True)
+                   else ("columnar" if not getattr(system, "supports_null", True) else "full"))
     for s in range(seed0, seed0 + n_sequences):
+        tg0 = time.time()
         ops = Gen(s, dim=dim, distance=distance, n_ops=n_ops, id_pool=id_pool, init_points=init_points,
-                  weights=weights).generate()
+                  weights=weights, schema_mode=schema_mode).generate()
+        t_gen += time.time() - tg0
+        te0 = time.time()
         r = run_sequence(system, ops, dim, distance, oracle_mode=cfg["oracle"])
+        t_exec += time.time() - te0
         st.sequences += 1
         st.ops_generated += len(ops)
         st.ops_executed += r.executed
@@ -102,12 +116,15 @@ def _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_p
             st.warnings[w.oracle] = st.warnings.get(w.oracle, 0) + 1
         viol = r.first
         if viol is None and cfg["mr"]:
-            mv = check_relations(system, ops, dim, distance, seed=s, id_pool=id_pool)
+            tm0 = time.time()
+            mv = check_relations(system, ops, dim, distance, seed=s, id_pool=id_pool, relations=rels)
+            t_mr += time.time() - tm0
             viol = mv[0] if mv else None
             if viol is not None:
                 viol.details["sequence_level"] = True
         if viol is not None:
             finding = {"seed": s, "config": config, "violation": viol.to_json(), "original_len": len(ops)}
+            ts0 = time.time()
             if do_shrink and not viol.details.get("sequence_level"):
                 pred = make_predicate(system, dim, distance, viol.oracle, attempts=shrink_attempts)
                 prefix = ops[: viol.step + 1]
@@ -149,12 +166,19 @@ def _run_campaign(system, n_sequences, config, seed0, n_ops, dim, distance, id_p
                 finding["repro"] = repro_script(small, dim, distance, server_url,
                                                 header=f"Relation {name}: run these writes, then compare the probe queries "
                                                        f"with the variant history described in metamorphic.py")
+            t_shrink += time.time() - ts0
             st.findings.append(finding)
             if stop_after_first:
                 break
         if log_every and st.sequences % log_every == 0:
             print(f"[{config}] {st.sequences}/{n_sequences} sequences, {len(st.findings)} findings", flush=True)
     st.seconds = time.time() - t0
+    st.meta["timing_breakdown"] = {
+        "gen_sec": round(t_gen, 3),
+        "exec_sec": round(t_exec, 3),
+        "mr_sec": round(t_mr, 3),
+        "shrink_sec": round(t_shrink, 3),
+    }
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, "summary.json"), "w") as f:

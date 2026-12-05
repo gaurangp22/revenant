@@ -41,8 +41,15 @@ DEFAULT_WEIGHTS = {
 class _Base:
     def __init__(self, seed: int, dim: int = 8, distance: str = "Dot", n_ops: int = 40,
                  id_pool: int = 60, p_equiv: float = 0.35, p_exact: float = 0.7,
-                 weights: Optional[Dict[str, float]] = None, init_points=(15, 30)):
+                 weights: Optional[Dict[str, float]] = None, init_points=(15, 30),
+                 schema_mode: str = "full"):
+        """schema_mode:
+             'full'     - Qdrant full JSON payload (arrays, null, IsEmpty/IsNull/HasId)
+             'columnar' - LanceDB / DuckDB (arrays, missing==NULL, no separate IsNull vs missing)
+             'scalar'   - ChromaDB (flat scalar fields only: dept, level, price, flag; no arrays/null/HasId)
+        """
         self.init_points = init_points
+        self.schema_mode = schema_mode
         self.rng = random.Random(seed)
         self.np = np.random.default_rng(seed)
         self.dim, self.distance, self.n_ops = dim, distance, n_ops
@@ -56,13 +63,24 @@ class _Base:
 
     def payload(self) -> dict:
         r = self.rng
+        if self.schema_mode == "scalar":
+            # Every key populated with flat scalar so 3-valued $ne matches 2-valued semantics cleanly
+            return {
+                "dept": r.choice(DEPTS),
+                "level": r.randint(0, 5),
+                "price": r.choice(PRICES),
+                "flag": r.random() < 0.5,
+            }
         p = {}
         if r.random() < 0.85: p["dept"] = r.choice(DEPTS)
         if r.random() < 0.80: p["tags"] = r.sample(TAGS, r.randint(0, 3))
         if r.random() < 0.85: p["level"] = r.randint(0, 5)
         if r.random() < 0.85: p["price"] = r.choice(PRICES)
         if r.random() < 0.70: p["flag"] = r.random() < 0.5
-        if r.random() < 0.40: p["note"] = None if r.random() < 0.5 else r.choice(NOTES)
+        if self.schema_mode == "full":
+            if r.random() < 0.40: p["note"] = None if r.random() < 0.5 else r.choice(NOTES)
+        elif self.schema_mode == "columnar":
+            if r.random() < 0.40: p["note"] = r.choice(NOTES)
         return p
 
     def partial_payload(self) -> dict:
@@ -72,7 +90,21 @@ class _Base:
 
     def leaf(self, ids) -> F.Cond:
         r = self.rng
-        c = r.randrange(11)
+        if self.schema_mode == "scalar":
+            c = r.randrange(6)
+            if c == 0: return F.Match("dept", r.choice(DEPTS))
+            if c == 1: return F.Match("level", r.randint(0, 5))
+            if c == 2: return F.Match("flag", r.random() < 0.5)
+            if c == 3: return F.MatchAny("dept", tuple(r.sample(DEPTS, 2)))
+            key = "price" if c == 4 else "level"
+            grid = PRICES if key == "price" else list(range(6))
+            a, b = sorted(r.sample(grid, 2))
+            lo = {r.choice(["gt", "gte"]): a} if r.random() < 0.8 else {}
+            hi = {r.choice(["lt", "lte"]): b} if (r.random() < 0.8 or not lo) else {}
+            return F.Range(key, **lo, **hi)
+        c = r.randrange(10 if self.schema_mode == "columnar" else 11)
+        if self.schema_mode == "columnar" and c == 9:
+            c = 10  # skip IsNull (columnar engines unify NULL and missing -> use IsEmpty)
         if c == 0: return F.Match("dept", r.choice(DEPTS))
         if c == 1: return F.Match("level", r.randint(0, 5))
         if c == 2: return F.Match("flag", r.random() < 0.5)
@@ -93,6 +125,14 @@ class _Base:
 
     def filt(self, ids, depth: int = 0) -> F.Bool:
         r = self.rng
+        if self.schema_mode == "scalar":
+            # Chroma supports flat/nested $and/$or over leaf conditions and $ne/$nin on atomic predicates
+            must = tuple(self.leaf(ids) for _ in range(r.choice([0, 1, 1, 2])))
+            should = tuple(self.leaf(ids) for _ in range(r.choice([0, 0, 2])))
+            must_not = tuple(self.leaf(ids) for _ in range(r.choice([0, 0, 1])))
+            if not (must or should or must_not):
+                must = (self.leaf(ids),)
+            return F.Bool(must=must, should=should, must_not=must_not)
         def clause():
             return self.filt(ids, depth + 1) if (depth < 1 and r.random() < 0.3) else self.leaf(ids)
         must = tuple(clause() for _ in range(r.choice([0, 1, 1, 2])))
@@ -125,10 +165,14 @@ class StatefulGenerator(_Base):
                 model.apply(op)
             seq.append(op)
             if not op.is_write and op.kind in ("search", "count", "scroll") and op.flt is not None and r.random() < self.p_equiv:
-                rule, eq = r.choice(F.rewrites(op.flt, r, tuple(range(self.id_pool))))
-                g = self.group; self.group += 1
-                seq[-1] = _with_group(op, g, "orig")
-                seq.append(_with_group(_replace_filter(op, eq), g, rule))
+                rws = F.rewrites(op.flt, r, tuple(range(self.id_pool)))
+                if self.schema_mode == "scalar":
+                    rws = [(rn, rf) for rn, rf in rws if rn in ("wrap", "single_or", "shuffle", "any_to_or+range_split")]
+                if rws:
+                    rule, eq = r.choice(rws)
+                    g = self.group; self.group += 1
+                    seq[-1] = _with_group(op, g, "orig")
+                    seq.append(_with_group(_replace_filter(op, eq), g, rule))
         return seq[: self.n_ops + 1]
 
     def _make(self, k, model, live):
@@ -151,7 +195,8 @@ class StatefulGenerator(_Base):
         if k == "overwrite_payload":
             return O.OverwritePayload(r.sample(live, min(len(live), r.randint(1, 2))), self.payload())
         if k == "delete_payload":
-            return O.DeletePayload(r.sample(live, min(len(live), r.randint(1, 3))), r.sample(sorted(FIELD_SCHEMA) + ["note"], r.randint(1, 2)))
+            key_pool = ["dept", "level", "price", "flag"] if self.schema_mode == "scalar" else (sorted(FIELD_SCHEMA) + ["note"])
+            return O.DeletePayload(r.sample(live, min(len(live), r.randint(1, 3))), r.sample(key_pool, r.randint(1, 2)))
         if k == "delete":
             ids = r.sample(live, min(len(live), r.randint(1, 4)))
             if r.random() < 0.2:

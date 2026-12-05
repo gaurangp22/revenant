@@ -1,0 +1,295 @@
+{
+  "chromadb": {
+    "Dot": {
+      "sequences": 25,
+      "ops_generated": 1125,
+      "ops_executed": 1113,
+      "ops_skipped": 0,
+      "valid_op_rate": 1.0,
+      "kinds": {
+        "upsert": 199,
+        "retrieve": 43,
+        "overwrite_payload": 43,
+        "delete": 74,
+        "update_vector": 65,
+        "search": 249,
+        "create_index": 33,
+        "count": 81,
+        "scroll": 67,
+        "restart": 44,
+        "set_payload": 79,
+        "delete_filter": 45,
+        "delete_payload": 32,
+        "set_payload_filter": 38,
+        "rebuild": 21
+      },
+      "transition_coverage": 43,
+      "warnings": {
+        "A2_ann_short": 1
+      },
+      "n_findings": 1,
+      "seconds": 577.14,
+      "null_semantics": {
+        "mode": "declared",
+        "modelled_deletes": false,
+        "observed_deletes": null
+      },
+      "disabled_ops": [],
+      "weight_overrides": {
+        "restart": 0.04
+      },
+      "timing_breakdown": {
+        "gen_sec": 1.153,
+        "exec_sec": 109.122,
+        "mr_sec": 466.859,
+        "shrink_sec": 0.0
+      },
+      "findings_summary": [
+        {
+          "seed": 323,
+          "oracle": "E1_unexpected_error",
+          "message": "DuplicateIDError: Expected IDs to be unique, found duplicates of: 53 in delete.",
+          "details": {
+            "op": "delete"
+          }
+        }
+      ]
+    },
+    "Cosine": {
+      "sequences": 25,
+      "ops_generated": 1125,
+      "ops_executed": 1125,
+      "ops_skipped": 0,
+      "valid_op_rate": 1.0,
+      "kinds": {
+        "upsert": 199,
+        "retrieve": 39,
+        "overwrite_payload": 43,
+        "delete": 71,
+        "update_vector": 67,
+        "search": 257,
+        "create_index": 32,
+        "count": 86,
+        "scroll": 72,
+        "restart": 48,
+        "set_payload": 79,
+        "delete_filter": 42,
+        "delete_payload": 32,
+        "set_payload_filter": 32,
+        "rebuild": 26
+      },
+      "transition_coverage": 42,
+      "warnings": {
+        "A2_ann_short": 1
+      },
+      "n_findings": 0,
+      "seconds": 479.5,
+      "null_semantics": {
+        "mode": "declared",
+        "modelled_deletes": false,
+        "observed_deletes": null
+      },
+      "disabled_ops": [],
+      "weight_overrides": {
+        "restart": 0.04
+      },
+      "timing_breakdown": {
+        "gen_sec": 1.053,
+        "exec_sec": 71.067,
+        "mr_sec": 407.376,
+        "shrink_sec": 0.0
+      },
+      "findings_summary": []
+    },
+    "Euclid": {
+      "sequences": 25,
+      "ops_generated": 1125,
+      "ops_executed": 1113,
+      "ops_skipped": 0,
+      "valid_op_rate": 1.0,
+      "kinds": {
+        "upsert": 199,
+        "retrieve": 43,
+        "overwrite_payload": 43,
+        "delete": 74,
+        "update_vector": 65,
+        "search": 249,
+        "create_index": 33,
+        "count": 81,
+        "scroll": 67,
+        "restart": 44,
+        "set_payload": 79,
+        "delete_filter": 45,
+        "delete_payload": 32,
+        "set_payload_filter": 38,
+        "rebuild": 21
+      },
+      "transition_coverage": 43,
+      "warnings": {
+        "A2_ann_short": 1,
+        "A1_ann_recall": 1
+      },
+      "n_findings": 1,
+      "seconds": 197.61,
+      "null_semantics": {
+        "mode": "declared",
+        "modelled_deletes": false,
+        "observed_deletes": null
+      },
+      "disabled_ops": [],
+      "weight_overrides": {
+        "restart": 0.04
+      },
+      "timing_breakdown": {
+        "gen_sec": 0.206,
+        "exec_sec": 33.877,
+        "mr_sec": 163.532,
+        "shrink_sec": 0.0
+      },
+      "findings_summary": [
+        {
+          "seed": 323,
+          "oracle": "E1_unexpected_error",
+          "message": "DuplicateIDError: Expected IDs to be unique, found duplicates of: 53 in delete.",
+          "details": {
+            "op": "delete"
+          }
+        }
+      ]
+    }
+  },
+  "lancedb": {
+    "Dot": {
+      "sequences": 20,
+      "ops_generated": 800,
+      "ops_executed": 800,
+      "ops_skipped": 0,
+      "valid_op_rate": 1.0,
+      "kinds": {
+        "upsert": 152,
+        "retrieve": 25,
+        "restart": 31,
+        "search": 179,
+        "overwrite_payload": 27,
+        "delete_payload": 22,
+        "rebuild": 16,
+        "delete": 52,
+        "set_payload": 62,
+        "delete_filter": 36,
+        "scroll": 50,
+        "update_vector": 27,
+        "set_payload_filter": 36,
+        "count": 69,
+        "create_index": 16
+      },
+      "transition_coverage": 41,
+      "warnings": {},
+      "n_findings": 0,
+      "seconds": 694.03,
+      "null_semantics": {
+        "mode": "declared",
+        "modelled_deletes": true,
+        "observed_deletes": null
+      },
+      "disabled_ops": [],
+      "weight_overrides": {
+        "restart": 0.04
+      },
+      "timing_breakdown": {
+        "gen_sec": 0.318,
+        "exec_sec": 88.687,
+        "mr_sec": 605.023,
+        "shrink_sec": 0.0
+      },
+      "findings_summary": []
+    },
+    "Cosine": {
+      "sequences": 20,
+      "ops_generated": 800,
+      "ops_executed": 800,
+      "ops_skipped": 0,
+      "valid_op_rate": 1.0,
+      "kinds": {
+        "upsert": 141,
+        "retrieve": 29,
+        "restart": 35,
+        "search": 176,
+        "overwrite_payload": 31,
+        "delete_payload": 22,
+        "rebuild": 13,
+        "delete": 49,
+        "set_payload": 60,
+        "delete_filter": 40,
+        "scroll": 51,
+        "update_vector": 28,
+        "set_payload_filter": 35,
+        "count": 73,
+        "create_index": 17
+      },
+      "transition_coverage": 40,
+      "warnings": {},
+      "n_findings": 0,
+      "seconds": 6464.86,
+      "null_semantics": {
+        "mode": "declared",
+        "modelled_deletes": true,
+        "observed_deletes": null
+      },
+      "disabled_ops": [],
+      "weight_overrides": {
+        "restart": 0.04
+      },
+      "timing_breakdown": {
+        "gen_sec": 0.805,
+        "exec_sec": 156.428,
+        "mr_sec": 6307.63,
+        "shrink_sec": 0.0
+      },
+      "findings_summary": []
+    },
+    "Euclid": {
+      "sequences": 20,
+      "ops_generated": 800,
+      "ops_executed": 800,
+      "ops_skipped": 0,
+      "valid_op_rate": 1.0,
+      "kinds": {
+        "upsert": 152,
+        "retrieve": 25,
+        "restart": 31,
+        "search": 179,
+        "overwrite_payload": 27,
+        "delete_payload": 22,
+        "rebuild": 16,
+        "delete": 52,
+        "set_payload": 62,
+        "delete_filter": 36,
+        "scroll": 50,
+        "update_vector": 27,
+        "set_payload_filter": 36,
+        "count": 69,
+        "create_index": 16
+      },
+      "transition_coverage": 41,
+      "warnings": {},
+      "n_findings": 0,
+      "seconds": 1708.79,
+      "null_semantics": {
+        "mode": "declared",
+        "modelled_deletes": true,
+        "observed_deletes": null
+      },
+      "disabled_ops": [],
+      "weight_overrides": {
+        "restart": 0.04
+      },
+      "timing_breakdown": {
+        "gen_sec": 1.723,
+        "exec_sec": 157.874,
+        "mr_sec": 1549.186,
+        "shrink_sec": 0.0
+      },
+      "findings_summary": []
+    }
+  }
+}
