@@ -110,10 +110,10 @@ export default function Overview() {
   );
 }
 
-const BIBTEX = `@article{pant2026revenant,
-  title   = {Revenant: Contract-Aware Stateful Testing of
-             Vector Database Systems},
-  author  = {Pant, Gaurang and Singh, Shreya and Deepak},
-  year    = {2026},
-  note    = {Manuscript under review}
+const BIBTEX = `@misc{pant2026revenant,
+  title        = {Revenant: Contract-Aware Stateful Testing of
+                  Vector Database Systems},
+  author       = {Pant, Gaurang and Singh, Shreya and Deepak},
+  year         = {2026},
+  howpublished = {\\url{https://github.com/gaurangp22/revenant}}
 }`;
