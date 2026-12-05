@@ -10,7 +10,6 @@ Step 3  the real Qdrant server is tested under forced background reorganisation
 Step 4  the documentation gap: set_payload with a null value removes the key
 Step 5  bug D3 in the latest release: a must_not condition is ignored once the field is indexed
 
-For the visual version of this demonstration run:  python scripts/dashboard.py
 """
 from __future__ import annotations
 

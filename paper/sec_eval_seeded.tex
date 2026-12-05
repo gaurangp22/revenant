@@ -1,134 +1,143 @@
-\section{Evaluation}
+\section{Empirical Results}
 \label{sec:eval}
 
-We answer six research questions.
-\textbf{RQ1:} Do the oracles detect realistic silent faults?
-\textbf{RQ2:} Do they raise false alarms on correct implementations?
-\textbf{RQ3:} How much do state-aware generation and the logic oracles each
-contribute?
-\textbf{RQ4:} Are the resulting reports small?
-\textbf{RQ5:} Does \sys{} find real defects in released versions of a
-production VDBMS, and what is needed to find them?
-\textbf{RQ6:} Does the current release honour its contracts under background
-reorganisation and crash-restarts?
+\subsection{Seeded Faults, Ablations, and Statistical Analysis (RQ1--RQ4)}
+\label{sec:eval_seeded}
 
-RQ1 to RQ4 use seeded faults, where the ground truth is known; RQ5 and RQ6 use
-the official Qdrant Linux binaries. All experiments ran on a cloud container
-with two virtual CPUs and 7\,GB of memory, one campaign at a time.
-
-\subsection{Seeded Faults (RQ1--RQ4)}
-\label{sec:seeded}
-
-\paragraph*{Setup} We inject one of 14 faults (Table~\ref{tab:faults}) into a
-simulated VDBMS whose fault-free behaviour is the reference model. Each fault
-reproduces a failure mode named in the VDBMS defect
-studies~\cite{wang2025roadmap,xie2025bugs}: lost tombstones, stale payload
-indexes, wrong Boolean semantics, boundary errors, stale vectors and lost
-pagination results. Several trigger only after a rebuild or a payload-index
-creation. We compare \sys{} with three configurations that each remove one
-ingredient: (i) \emph{random ops + all oracles}, a state-unaware generator
-that picks operation types uniformly and identifiers from a pool of 1{,}000;
-(ii) \emph{stateful ops + crash oracle}, \sys{}'s generator with only E1; and
-(iii) \emph{random API + crash oracle}, the combination used by black-box API
-fuzzers and by crash-oriented VDBMS fuzzing~\cite{wang2026vdbfuzz}. Each
-configuration gets 100 sequences of 40 operations per fault, repeated with
-three seed sets (42 runs per configuration). For RQ2 we run \sys{} on the
-fault-free simulator (600 sequences of 60 operations under Dot, Cosine and
-Euclid) and on \code{qdrant-client}~1.19.1 local mode (400 sequences of 60
-operations). Local mode is an independent Python implementation of Qdrant's
-API semantics used for prototyping; it is not the Rust engine and has no HNSW,
-payload indexes or optimisers. The fault-free simulator is the model itself, so
-that run only shows that the harness is deterministic; local mode is the
-independent check.
+\paragraph*{Benchmark design}
+To evaluate detection with known ground truth, we construct a 20-fault
+benchmark (Table~\ref{tab:faults20}) by expanding our original 14 failure modes
+(F01--F14, drawn from VDBMS defect studies~\cite{wang2025roadmap,xie2025bugs})
+with six faults targeting newly studied bug classes: indexed contradiction
+post-filter skipping mirroring Qdrant~D3 (F15), filter-delete resurrection upon
+compaction (F16), WAL loss across crash-restarts (F17), scalar-index-only range
+boundary off-by-one (F18), missing Cosine normalization on vector updates
+(F19), and stale payload index entries after key deletion (F20). We compare
+five configurations over 3 independent seed sets of 80 sequences of 40
+operations per fault (60 runs per configuration): \emph{\sys{}}
+(stateful + full exact oracles + MR1--MR7), \emph{MR-only}
+(stateful + crash + MR1--MR6, no reference model), \emph{Random + oracles}
+(state-unaware generator over a 1{,}000-ID pool + full oracles), \emph{Stateful
++ crash} (stateful generator + E1 only), and \emph{Random API + crash}
+(baseline mirroring crash-oriented API fuzzing~\cite{wang2026vdbfuzz}).
 
 \begin{table}[t]
-\caption{Seeded faults and the oracles that detected them first.}
-\label{tab:faults}
+\caption{The 20 seeded silent faults and the exact oracles that detected each
+first under \sys{} (F01--F14: original suite; F15--F20: extended suite).}
+\label{tab:faults20}
 \centering
 \footnotesize
-\begin{tabular}{@{}lp{5.0cm}l@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lp{4.7cm}l@{}}
 \toprule
-ID & Fault & First detected by\\
+ID & Injected silent fault & First detected by\\
 \midrule
-F01 & deleted points reappear after an index rebuild & O1\\
-F02 & filters on an indexed key use payload captured at index creation & O2, MR4\\
-F03 & \code{must\_not[should[A,B]]} negates only $A$ & O2, O4, O5\\
-F04 & \code{is\_empty} does not match \code{[]} & O2, O3, O7\\
-F05 & \code{gte} bound treated as \code{gt} & O1, O5\\
-F06 & delete-by-filter skips points with updated payload & O1\\
-F07 & unfiltered count includes tombstones & O4, MR4\\
-F08 & overwrite-payload merges instead of replacing & O7\\
-F09 & re-upsert keeps the old payload & O2, O3, O7\\
-F10 & exact search returns the $(k{+}1)$-th instead of the $k$-th & O5\\
-F11 & updated vector ignored by search until rebuild & O5, O6\\
-F12 & \code{match any} inspects only the first array element & O3, O5\\
-F13 & set-payload-by-filter ignores \code{must\_not} & O2, O7\\
-F14 & filtered scroll drops the 11th result & O3\\
+F01 & Deleted points reappear after rebuild & O1\\
+F02 & Indexed filters use stale payload snapshot & O2, O3, MR4\\
+F03 & \code{must\_not[should[A,B]]} negates only $A$ & O2\\
+F04 & \code{is\_empty} fails to match \code{[]} & O3, O5, O7\\
+F05 & \code{gte} bound treated as strict \code{gt} & O1, O5, O7\\
+F06 & Delete-by-filter skips payload-updated points & O1\\
+F07 & Unfiltered count includes tombstones & O4, MR4\\
+F08 & \code{overwrite\_payload} merges instead of replacing & O7\\
+F09 & Re-upsert retains old payload & O2, O7\\
+F10 & Exact search returns $(k{+}1)$-th instead of $k$-th & O5\\
+F11 & Updated vector ignored by search until rebuild & O6\\
+F12 & \code{match any} inspects only first array element & O4, O5\\
+F13 & \code{set\_payload} by filter ignores \code{must\_not} & O2, O4, O7\\
+F14 & Filtered scroll drops 11th matching point & O3, MR6\\
+\midrule
+F15 & Indexed \code{must[P]+must\_not[P]} skips filter (D3) & \textbf{MR6}\\
+F16 & Compaction resurrects filter-deleted tombstones & O1, O4\\
+F17 & Crash-restart drops unflushed writes & O7, E1\\
+F18 & Indexed-only \code{Range(lte=x)} acts as \code{lt} & MR4, MR5\\
+F19 & Cosine \code{update\_vector} omits normalization & O6, MR4\\
+F20 & \code{delete\_payload} leaves stale scalar index & O2, MR5\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{table*}[t]
+\caption{Expanded 20-fault benchmark summary (20 faults $\times$ 3 seed sets $= 60$ runs per configuration) with Wilson 95\% confidence intervals and statistical comparisons against \sys{} (Fisher's exact test, Mann--Whitney $U$, and Vargha--Delaney $\hat{A}_{12}$ on right-censored sequences-to-detection).}
+\label{tab:summary20}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Configuration & Detected Runs & Wilson 95\% CI & Faults & Med.\ Seq. & Med.\ Min.\ Len. & Fisher $p$ & MWU $p$ ($\hat{A}_{12}$)\\
+\midrule
+\textbf{\sys{}} & \textbf{60/60 (100\%)} & [94.0\%, 100\%] & \textbf{20/20} & \textbf{1.0} & \textbf{3.0} (max 5) & -- & --\\
+Random ops + full oracles & 39/60 (65.0\%) & [52.4\%, 75.8\%] & 13/20 & 9.0 & -- & $5.69 \times 10^{-8}$ & $1.98 \times 10^{-14}$ (0.893)\\
+Model-free MR only (MR1--MR6) & 35/60 (58.3\%) & [45.7\%, 69.9\%] & 13/20 & 3.0 & -- & $1.24 \times 10^{-9}$ & $5.63 \times 10^{-10}$ (0.814)\\
+Stateful ops + crash oracle & 14/60 (23.3\%) & [14.4\%, 35.4\%] & 6/20 & 21.0 & -- & $4.72 \times 10^{-21}$ & $5.18 \times 10^{-21}$ (0.974)\\
+Random API + crash oracle & 0/60 (0.0\%) & [0.0\%, 6.0\%] & 0/20 & -- & -- & $1.04 \times 10^{-35}$ & $8.64 \times 10^{-25}$ (1.000)\\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig_fault_detection.pdf}
-\caption{Detection of 14 seeded faults by four configurations. Each cell gives
-the number of runs (out of three seed sets of 100 sequences of 40 operations)
-that detected the fault and, below it, the median number of sequences until
-the first detection. Row labels give the total over all 42 runs.}
-\label{fig:detection}
+\includegraphics[width=\textwidth]{fig_fault20_heatmap.pdf}
+\caption{Detection of 20 seeded silent faults across five configurations. Each
+cell reports detected runs (out of 3 independent seed sets of 80 sequences) and
+median sequences until first detection. Adding algebraic relation MR6 enables
+1-sequence detection of D3-class fault F15 and pagination fault F14 even
+without a reference model (\code{mr\_only}).}
+\label{fig:detection20}
 \end{figure*}
 
-\begin{table}[t]
-\caption{Seeded-fault summary per configuration (14 faults $\times$ 3 runs).
-Valid operations and transition coverage are measured on 100 fault-free
-sequences; coverage counts distinct (last write, query) kinds out of 44.}
-\label{tab:summary}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-Configuration & Runs & Faults & Med.\ seq. & Min.\ len & Valid & Cov.\\
-\midrule
-\sys{}                & 42/42 & 14 & 2  & 3   & 100\%  & 40\\
-Random ops + oracles & 30/42 & 10 & 13 & 3   & 70.8\% & 28\\
-Stateful + crash      & 14/42 & 6  & 23 & 4.5 & 100\%  & 40\\
-Random API + crash    & 0/42  & 0  & --  & --  & 70.8\% & 28\\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph*{RQ1: Detection effectiveness}
+\sys{} detected all 20 faults in all 60 runs (Wilson 95\% CI
+$[94.0\%, 100\%]$) with a median of \textbf{1.0 sequence} to first detection
+(Table~\ref{tab:summary20}, Fig.~\ref{fig:detection20}). Even the hardest
+syntactic fault (F03, negated disjunction) was caught in 3/3 runs (median 13
+sequences), while F15 (indexed contradiction mirroring Qdrant~D3) was detected
+in 3/3 runs on the first sequence by \code{MR6\_algebraic\_laws}. By contrast,
+random filter generation needed 300 sequences on Qdrant~1.19.2 to hit D3
+three times.
 
-\paragraph*{RQ1: detection} \sys{} detected every seeded fault in every run
-(Fig.~\ref{fig:detection}), with a median of two sequences before the first
-detection. The slowest fault, F03 (a negated disjunction), needed up to 35
-sequences, because it requires a \code{must\_not} clause whose only child is a
-\code{should} clause with at least two conditions. Detection was spread over
-eight oracles (Table~\ref{tab:faults}). The fresh-load relation MR4 fired first
-in 3 of the 42 runs, all on faults that make the system disagree with itself (a
-stale payload index, F02, and tombstones counted as live points, F07). On
-faults that leave the system wrong but self-consistent, such as F08 and F13,
-MR4 correctly stays silent and the per-query oracles detect them.
+\paragraph*{RQ2: Zero false alarms}
+On the fault-free simulator (600 sequences, 36{,}055 operations across Dot,
+Cosine, and Euclid) and on the independent Python local-mode implementation of
+\code{qdrant-client}~1.19.1 (400 sequences, 24{,}025 operations), \sys{} raised
+no exact violations and no approximate warnings, consistent with
+Theorem~\ref{thm:soundness}. Because we wrote the simulator ourselves, the
+local-mode client, an independent implementation, is the stronger of the two
+checks.
 
-\paragraph*{RQ2: false alarms} On local mode, 400 sequences (24{,}025
-operations) under Dot, Cosine and Euclid produced no violation and no
-approximate-oracle warning: an implementation written independently of our
-model agrees with our reading of the documentation on every Boolean, range,
-emptiness, payload and deletion case the generator produced. The fault-free
-simulator (600 sequences, 36{,}055 operations) produced none either, which
-shows only that the harness is deterministic. False alarms on the server are
-part of RQ6.
+\paragraph*{RQ3: Ablation}
+Every component contributes to detection (Table~\ref{tab:summary20}). Removing state awareness (\emph{Random + oracles})
+drops detection from 60/60 to 39/60 ($p = 5.69 \times 10^{-8}$,
+$\hat{A}_{12} = 0.893$), missing seven faults entirely (F08, F09, F11, F14,
+F15, F19, F20) because random IDs rarely overwrite existing points, hit page
+boundaries, or pair index creation with targeted mutations. Relying solely on
+the crash oracle (\emph{Stateful + crash}) detects only 14/60 runs
+($p = 4.72 \times 10^{-21}$, $\hat{A}_{12} = 0.974$), and \emph{Random API +
+crash} detects \textbf{0/60} ($p = 1.04 \times 10^{-35}$, $\hat{A}_{12} = 1.0$).
+The model-free \emph{MR-only} configuration (MR1--MR6, no reference model)
+achieves 35/60 runs (13/20 faults, median 3.0 sequences),
+catching all internal-inconsistency and algebraic faults (F02, F07, F11, F14,
+F15, F18, F19, F20) and, as expected, missing self-consistent semantic faults
+such as F08 and F05, which leave the engine internally consistent. Adding the
+per-query model oracles to MR1--MR6 improves on MR-only
+($p = 1.24 \times 10^{-9}$, $\hat{A}_{12} = 0.814$).
 
-\paragraph*{RQ3: ablation} Both ingredients matter
-(Table~\ref{tab:summary}). Without state awareness, 29\% of generated
-operations are invalid (for example, updates of points that do not exist),
-fewer write--query transitions are exercised (28 against 40), and four faults
-are never found: F08 and F09 need writes to existing points, F11 needs a
-vector update followed by a nearby search, and F14 needs a filter matching
-more than ten points. With only the crash oracle, faults are found only
-indirectly, when an earlier silent divergence later makes an operation fail
-(14 of 42 runs, median 23 sequences). Random API testing with a crash oracle
-finds none of the 14 faults.
+The run-level tests above treat the 60 runs as independent, but the three runs
+of one fault share that fault. We therefore also compare configurations at the
+fault level, pairing them on the same 20 faults. No ablation detects a fault
+that \sys{} misses. With an exact one-sided McNemar test on whether each fault
+is detected at all, \sys{} beats MR-only and Random + oracles (7 discordant
+faults each, $p = 0.0078$), Stateful + crash (14, $p = 6.1 \times 10^{-5}$),
+and Random API + crash (20, $p = 9.5 \times 10^{-7}$). A one-sided Wilcoxon
+signed-rank test on per-fault detection rates gives $p = 0.0018$, $0.0041$,
+$5.3 \times 10^{-5}$, and $3.9 \times 10^{-6}$ for the same four comparisons.
+These $p$-values are larger than the run-level ones, and all four remain
+below 0.01.
 
-\paragraph*{RQ4: report size} Failing sequences of 40--41 operations shrank to
-between two and six operations (median three). A typical F01 report has four
-operations: insert a point, delete it by filter, rebuild the index, scroll.
+\paragraph*{RQ4: Report minimality}
+Three-phase delta debugging compressed 40-operation failing traces across all 60
+\sys{} findings to between 1 and 5 operations (median \textbf{3.0}),
+giving short, readable witnesses (e.g., F15 shrinks to two operations:
+create index on \code{flag}, upsert one point with \code{flag=true}; F01
+shrinks to four: upsert, delete, rebuild, scroll).

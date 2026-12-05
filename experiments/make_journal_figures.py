@@ -1,5 +1,5 @@
 """Generate publication-grade vector figures (PDF + 300-DPI PNG) for the
-IEEE TSE journal manuscript (`paper/journal/`).
+paper figures (`paper/`).
 
 Figures:
   1. fig_architecture.pdf      - Revenant multi-VDBMS architecture diagram
@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import numpy as np
 
-OUT_DIR = "paper/journal"
+OUT_DIR = "paper"
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
@@ -232,16 +232,18 @@ def make_qdrant_history_ci():
     # D3 lifespan shaded band (1.15.0 to 1.19.2)
     ax.axvspan(4.5, 11.5, color="#f9e79f", alpha=0.35, zorder=0, label="D3 active span (1.15.0-1.19.2)")
     ax.axvline(7.5, color="#2e86c1", linestyle=":", linewidth=1.1)
-    ax.text(7.55, 96, "D2 fixed\n(1.18.1)", fontsize=7, color="#1b4f72", va="top")
+    ax.text(7.58, 115, "D2 fixed (1.18.1)", fontsize=7, color="#1b4f72", va="top")
     ax.axvline(9.5, color="#c0392b", linestyle="--", linewidth=1.1)
-    ax.text(9.55, 96, "D1 fixed\n(1.19.1)", fontsize=7, color="#922b21", va="top")
+    ax.text(9.58, 115, "D1 fixed (1.19.1)", fontsize=7, color="#922b21", va="top")
     ax.axvline(11.5, color="#1e8449", linestyle="-.", linewidth=1.1)
-    ax.text(11.55, 96, "D3 fixed\n(1.20.x)", fontsize=7, color="#145a32", va="top")
+    ax.text(11.58, 115, "D3 fixed (1.20.x)", fontsize=7, color="#145a32", va="top")
 
     ax.set_ylabel("Violating sequences (%) ± 95% CI")
     ax.set_xticks(x)
     ax.set_xticklabels(labels, rotation=32, ha="right")
-    ax.set_ylim(0, 108)
+    ax.set_ylim(0, 118)
+    ax.set_xlim(-0.6, len(labels) + 0.75)
+    ax.set_yticks(range(0, 101, 20))
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.16), frameon=False, ncol=3, fontsize=7.5)
     plt.tight_layout(pad=0.3)

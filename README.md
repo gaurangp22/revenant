@@ -11,6 +11,8 @@ Engines differ on details such as what `null` means, whether `NOT` matches a mis
 
 Authors: Gaurang Pant, Shreya Singh and Deepak, School of Computer Science and Engineering, Galgotias University.
 
+Paper: [`paper/revenant.pdf`](paper/revenant.pdf). Work in progress; not yet submitted for peer review.
+
 ## Results
 
 **Qdrant, 23 releases (1.10.1 to 1.20.3).** Three defects found black-box, each bisected to the release that fixed it. All three were already known to the vendor.
@@ -74,7 +76,7 @@ npm install
 npm run dev                        # http://localhost:3100
 ```
 
-`run_demo.bat` / `run_demo.sh` and `run_dashboard.bat` / `run_dashboard.sh` start the older live Qdrant demonstration; see [`docs/DEMO.md`](docs/DEMO.md).
+`run_demo.bat` / `run_demo.sh` run a four-step command-line demonstration: the unit tests, a seeded fault found and shrunk, a live Qdrant campaign, and the `null` documentation gap. It needs Docker for the last two steps.
 
 ## How it works
 
@@ -109,9 +111,9 @@ revenant/            the tester: filters, reference model, generator, oracles, s
 experiments/         campaigns, statistics and figure scripts
 reproducers/         standalone scripts for every defect
 results/             raw results used in the paper (see results/README.md)
-paper/journal/       journal manuscript (IEEEtran) and figures
+paper/               the paper (IEEEtran), its figures and build script
 dashboard/           Next.js results site
-docs/                demo guide and draft upstream bug reports
+docs/                draft upstream bug reports
 tests/               unit tests
 ```
 

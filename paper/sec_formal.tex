@@ -1,0 +1,255 @@
+\section{Contract Model and Soundness}
+\label{sec:formal}
+
+Testing a VDBMS requires a precise boundary between properties that depend on
+approximate nearest-neighbour (ANN) heuristics and properties that must always
+hold. This section models a stateful VDBMS as a parameterised transition
+system, defines valid ANN approximation operators, and shows that the exact
+logical and algebraic oracles raise no false positives modulo explicit
+semantic parameters.
+
+\subsection{Parameterized Stateful VDBMS Semantics}
+\label{sec:formal_model}
+
+Let $\mathcal{I} \subset \mathbb{Z}_{\ge 0}$ be the universe of point
+identifiers, $\mathbb{R}^d$ be the $d$-dimensional dense vector space under a
+metric or similarity function $\sigma : \mathbb{R}^d \times \mathbb{R}^d \to
+\mathbb{R}$ (Dot product, Cosine similarity, or Euclidean distance), and
+$\mathcal{P} = \mathcal{K} \rightharpoonup \mathcal{V}$ be the space of
+partial maps from metadata keys $\mathcal{K}$ to typed values $\mathcal{V}$
+(strings, integers, IEEE-754 floats, Booleans, string arrays, and an explicit
+\code{null} sentinel $\bot_{\mathrm{null}}$).
+
+\begin{definition}[Logical Collection State]
+A logical collection state is a finite partial map
+$S : \mathcal{I} \rightharpoonup \mathbb{R}^d \times \mathcal{P}$,
+with live identifier domain $\mathrm{dom}(S) \subseteq \mathcal{I}$.
+For $i \in \mathrm{dom}(S)$, we write $\vec{v}_S(i) \in \mathbb{R}^d$ and
+$p_S(i) \in \mathcal{P}$ for its stored vector and payload, respectively.
+\end{definition}
+
+Unlike relational tables with a single standard semantics, production VDBMSs
+diverge on corner-case behaviours that vendor documentation frequently omits
+(e.g., whether setting a key to \code{null} deletes the key or stores
+\code{null}, or whether negation over a missing field follows two-valued
+Boolean logic or SQL three-valued \code{NULL} logic). To separate real
+implementation defects from declared or under-specified dialect choices, we
+parameterize the reference transition semantics explicitly.
+
+\begin{definition}[Semantic Parameter Vector $\Theta$]
+A semantic parameter vector $\Theta = (\theta_{\mathrm{null}},
+\theta_{\mathrm{3vl}}, \theta_{\mathrm{dup}}, \theta_{\mathrm{exact}})$
+fixes four orthogonal specification axes:
+\begin{enumerate}
+  \item $\theta_{\mathrm{null}} \in \{\mathrm{store}, \mathrm{delete},
+        \mathrm{strip}\}$ governs how partial payload updates treat
+        \code{null} values (store $\bot_{\mathrm{null}}$, remove the key as in
+        JSON merge-patch, or strip keys across all write paths);
+  \item $\theta_{\mathrm{3vl}} \in \{\mathrm{2vl}, \mathrm{3vl}\}$ selects
+        two-valued negation (missing field satisfies $\neg P$) versus SQL
+        three-valued negation (missing/\code{NULL} yields \textsc{Unknown});
+  \item $\theta_{\mathrm{dup}} \in \{\mathrm{last}, \mathrm{first},
+        \mathrm{error}\}$ defines the semantics of duplicate identifiers within
+        a single batch upsert;
+  \item $\theta_{\mathrm{exact}} \in \{\mathrm{true}, \mathrm{false}\}$ records
+        whether the engine exposes a documented exhaustive-search mode.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Stateful VDBMS Transition System]
+Given $\Theta$, the reference VDBMS is a deterministic transition system
+$\mathcal{M}_\Theta = (\mathcal{S}, \mathcal{O}_W, \mathcal{O}_Q,
+\mathrm{pre}, \delta_\Theta, \omega_\Theta)$, where:
+\begin{itemize}
+  \item $\mathcal{O}_W$ is the set of write and lifecycle operations
+        (\code{Upsert}, \code{UpdateVector}, \code{SetPayload},
+        \code{SetPayloadByFilter}, \code{OverwritePayload},
+        \code{DeletePayload}, \code{Delete}, \code{DeleteByFilter},
+        \code{CreateIndex}, \code{Rebuild}/\code{Optimize}, and
+        \code{Restart});
+  \item $\mathcal{O}_Q$ is the set of read operations
+        (\code{Search}$(\vec{q}, F, k, \mathit{exact})$, \code{Count}$(F)$,
+        \code{Scroll}$(F)$, and \code{Retrieve}$(I)$);
+  \item $\mathrm{pre} : \mathcal{S} \times (\mathcal{O}_W \cup \mathcal{O}_Q)
+        \to \{\mathrm{true}, \mathrm{false}\}$ guards operational validity
+        (e.g., vector updates target $i \in \mathrm{dom}(S)$);
+  \item $\delta_\Theta : \mathcal{S} \times \mathcal{O}_W \to \mathcal{S}$
+        applies logical state transitions, with lifecycle operations
+        (\code{CreateIndex}, \code{Rebuild}, \code{Restart}) acting as
+        state-preserving identities: $\delta_\Theta(S, o_{\mathrm{life}}) = S$;
+  \item $\omega_\Theta : \mathcal{S} \times \mathcal{O}_Q \to \mathcal{Y}$
+        computes exact brute-force query answers.
+\end{itemize}
+\end{definition}
+
+Let $L_\Theta(S, F) = \{ i \in \mathrm{dom}(S) \mid \mathrm{eval}_\Theta(F, i,
+p_S(i)) = \mathrm{true} \}$ denote the exact qualifying set for a filter AST
+$F$ in state $S$. For a query vector $\vec{q} \in \mathbb{R}^d$, let
+$s_S(i, \vec{q}) = \sigma(\vec{v}_S(i), \vec{q})$ be the true distance or
+similarity score (with Cosine vectors normalized on write: $\vec{v} \mapsto
+\vec{v}/\|\vec{v}\|_2$ for $\|\vec{v}\|_2 > 0$).
+
+\subsection{Valid ANN Operators and Approximation Independence}
+\label{sec:approx_indep}
+
+Production VDBMSs answer approximate $k$-NN queries using graph or
+quantization indexes (HNSW, IVF-PQ) that may miss true nearest neighbours. We
+capture what an ANN index is allowed to do with an abstract approximation
+operator.
+
+\begin{definition}[Valid ANN Approximation Operator]
+An operator $\mathcal{A}_k(S, \vec{q}, F) \to [(i_1, s_1, p_1), \dots,
+(i_r, s_r, p_r)]$ is a \emph{valid ANN operator} (up to IEEE-754 float32
+score tolerance $\varepsilon(a,b) = 10^{-3} + 10^{-4}\max(|a|,|b|)$) if and
+only if:
+\begin{enumerate}
+  \item \emph{Live membership:} $\forall j,\; i_j \in \mathrm{dom}(S)$;
+  \item \emph{Filter soundness:} $\forall j,\; i_j \in L_\Theta(S, F)$;
+  \item \emph{Score fidelity:} $\forall j,\; |s_j - s_S(i_j, \vec{q})| \le
+        \varepsilon(s_j, s_S(i_j, \vec{q}))$;
+  \item \emph{Payload fidelity:} $\forall j,\; p_j = p_S(i_j)$;
+  \item \emph{Monotone ordering and uniqueness:} $i_a \ne i_b$ for $a \ne b$,
+        $r \le k$, and scores are monotonically ordered (descending for
+        Dot/Cosine, ascending for Euclid) within $\varepsilon$.
+\end{enumerate}
+Note that $\mathcal{A}_k$ is \emph{not} required to return the globally
+optimal top-$k$ subset of $L_\Theta(S, F)$ nor to achieve $r = \min(k,
+|L_\Theta(S,F)|)$ when graph traversal disconnects under selective filters.
+\end{definition}
+
+This definition splits VDBMS test obligations into four classes:
+\begin{itemize}
+  \item \textbf{Exact Logical Contracts ($\Phi_E$):} Predicates over
+        observations that hold identically for \emph{every} valid ANN operator
+        $\mathcal{A}_k$. This includes per-query oracles O1--O4, O6--O9, E1,
+        exact-mode top-$k$ oracle O5 (when $\theta_{\mathrm{exact}} =
+        \mathrm{true}$ and $\mathit{exact} = \mathrm{true}$), and history-level
+        metamorphic relations MR1--MR7.
+  \item \textbf{Temporal / Convergence Contracts ($\Phi_T$):} Predicates over
+        asynchronous or concurrent traces $(\tau_W, \tau_Q)$ requiring
+        (i)~no out-of-thin-air identifiers or torn payloads during in-flight
+        reads (\code{O11}) and (ii)~exact agreement with $\omega_\Theta(S_{\mathrm{final}}, q)$
+        after a quiescence barrier (\code{O10}).
+  \item \textbf{Approximate Contracts ($\Phi_A$):} Recall@$k$ (\code{A1}) and
+        cardinality completeness (\code{A2}) on approximate search mode; these
+        depend on the particular choice of $\mathcal{A}_k$ and are reported
+        only as warnings, never as bugs.
+  \item \textbf{Under-Specified Contracts ($\Phi_U$):} Behaviours for which
+        vendor prose fails to determine a coordinate of $\Theta$ or contradicts
+        another write path of the same engine.
+\end{itemize}
+
+\begin{theorem}[Soundness of Exact Oracles Modulo $\Theta$]
+\label{thm:soundness}
+Let $\mathcal{E}$ be any VDBMS implementation that conforms to its documented
+contract catalogue $\mathcal{C}$ under semantic vector $\Theta$, and whose
+approximate search path implements some valid ANN operator $\mathcal{A}_k$.
+Then for every finite valid operation trace $\tau = o_1, \dots, o_n$
+satisfying $\mathrm{pre}$:
+\begin{enumerate}
+  \item No per-query exact oracle $O \in \{\mathrm{O1}\text{--}\mathrm{O9},
+        \mathrm{E1}\}$ raises a violation on $\mathcal{E}(\tau)$ (with O5
+        guarded by $\theta_{\mathrm{exact}} \land \mathit{exact}$).
+  \item No sequence-level exact metamorphic relation
+        $R \in \{\mathrm{MR1}, \mathrm{MR2}, \mathrm{MR3}, \mathrm{MR4},
+        \mathrm{MR5}, \mathrm{MR7}\}$ raises a violation on $\mathcal{E}(\tau)$
+        when probes use exact queries (\code{Count}, \code{Scroll},
+        \code{Retrieve}, and exact \code{Search} if $\theta_{\mathrm{exact}}$).
+\end{enumerate}
+Contrapositively, any exact violation raised by \sys{} witnesses
+either an implementation defect violating $\mathcal{C}$ or an undeclared
+semantic divergence $\theta' \ne \theta \in \Theta$ (a specification defect).
+\end{theorem}
+
+\begin{proof}
+By structural induction on the prefix length $t \le n$ of $\tau$, conforming
+synchronous writes maintain physical-to-logical state equivalence
+$\mathrm{abs}(\mathcal{E}(\tau_{1..t})) = S_t$, where $S_t =
+\delta_\Theta(S_{t-1}, o_t)$ and lifecycle operations satisfy
+$\delta_\Theta(S_{t-1}, o_{\mathrm{life}}) = S_{t-1}$. For any read operation
+$o_t \in \mathcal{O}_Q$: if $o_t$ is \code{Count}, \code{Scroll},
+\code{Retrieve}, or exact \code{Search}, conformity requires $\mathcal{E}$ to
+return $\omega_\Theta(S_{t-1}, o_t)$ (up to tie-order and float32 $\varepsilon$
+on scores), satisfying O1--O9 and E1 identically. If $o_t$ is approximate
+\code{Search}, conformity requires $\mathcal{E}$ to instantiate a valid
+$\mathcal{A}_k(S_{t-1}, \vec{q}, F)$, whose five axioms discharge O1, O2, O6,
+O7, and O9 without invoking O5; conformity also excludes unexpected
+exceptions (E1). For sequence-level relations
+MR1--MR5 and MR7, every history transformation $T(\tau_W)$ (duplicating
+idempotent writes, swapping disjoint-ID writes, bulk-loading the engine's own
+observed state, pre-creating scalar indexes, or reopening persistent storage)
+maps $\tau_W$ to a history with identical logical state
+$\delta^*_\Theta(S_0, T(\tau_W)) = \delta^*_\Theta(S_0, \tau_W)$, so exact
+probe answers must coincide regardless of internal segment layout or index
+state.
+\end{proof}
+
+Theorem~\ref{thm:soundness} follows almost directly from the definitions; its
+value lies in the definitions themselves. It states exactly which assumptions
+an exact oracle relies on (conformance under a declared $\Theta$, a valid
+$\mathcal{A}_k$, and exact probes for history relations), so a reported
+violation can only point to an implementation defect or to an undeclared
+semantic choice. It does not cover the temporal contracts $\Phi_T$, whose
+soundness additionally depends on the quiescence barrier described in
+Section~\ref{sec:stress}.
+
+\subsection{Algebraic Filter Laws (TLP-V and Contradiction Absorption)}
+\label{sec:formal_mr6}
+
+Our Qdrant campaign found a class of filter-optimiser bugs (D3,
+Section~\ref{sec:eval_qdrant}) in which an index-driven shortcut ignores
+negation when the same predicate appears both positively and negatively.
+Instead of waiting for random filter trees to produce such shapes, we turn
+Boolean and order-theoretic identities into a model-free exact oracle
+(\code{MR6\_algebraic\_laws}). Its partitioning check adapts Ternary Logic
+Partitioning~\cite{rigger2020tlp} to two-valued vector-database filters; we
+call it TLP-V.
+
+\begin{theorem}[Model-Free Algebraic Filter Invariants]
+\label{thm:algebraic}
+For any collection state $S$, base filter $F$, atomic predicate $P$, numeric
+key $k$, and threshold $b \in \mathbb{R}$:
+\begin{enumerate}
+  \item \emph{Contradiction absorption:} Under both $\theta_{\mathrm{3vl}} =
+        \mathrm{2vl}$ and $\theta_{\mathrm{3vl}} = \mathrm{3vl}$,
+        $L_\Theta(S, P \land \neg P) = \emptyset$ and
+        $\omega_\Theta(S, \mathrm{Count}(P \land \neg P)) = 0$.
+  \item \emph{Two-valued query partitioning (TLP-V):} Under
+        $\theta_{\mathrm{3vl}} = \mathrm{2vl}$, the qualifying set partitions
+        disjointly:
+        \[
+          L_\Theta(S, F) = L_\Theta(S, F \land P) \;\sqcup\;
+                           L_\Theta(S, F \land \neg P),
+        \]
+        yielding $\mathrm{Count}(F) = \mathrm{Count}(F \land P) +
+        \mathrm{Count}(F \land \neg P)$. Under $\theta_{\mathrm{3vl}} =
+        \mathrm{3vl}$ (unwrapped SQL \code{NULL}), equality fails whenever any
+        point in $L_\Theta(S, F)$ has $k \notin \mathrm{dom}(p_S(i))$ or
+        $p_S(i)[k] = \bot_{\mathrm{null}}$, because both $P$ and $\neg P$
+        evaluate to \textsc{Unknown}.
+  \item \emph{Order monotonicity:} Under both $\mathrm{2vl}$ and
+        $\mathrm{3vl}$, $L_\Theta(S, k > b) \subseteq L_\Theta(S, k \ge b)$ and
+        $L_\Theta(S, k < b) \subseteq L_\Theta(S, k \le b)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) For every point $i \in \mathrm{dom}(S)$, $\mathrm{eval}_\Theta(P, i,
+p_S(i)) \in \{\mathrm{true}, \mathrm{false}, \textsc{Unknown}\}$; in Kleene
+three-valued logic as well as two-valued Boolean logic,
+$x \land \neg x \ne \mathrm{true}$ for all $x$, so $i \notin L_\Theta(S, P
+\land \neg P)$.
+(2) Under two-valued semantics $\mathrm{eval}_{\mathrm{2vl}}(P, i, p_S(i)) \in
+\{\mathrm{true}, \mathrm{false}\}$ is total, so every $i \in L_{\mathrm{2vl}}(S,
+F)$ belongs to exactly one of $L_{\mathrm{2vl}}(S, F \land P)$ or
+$L_{\mathrm{2vl}}(S, F \land \neg P)$.
+(3) For any numeric value $v \in \mathbb{R}$, $v > b \implies v \ge b$; for
+missing or non-numeric values both predicates fail (or yield \textsc{Unknown}),
+preserving set inclusion.
+\end{proof}
+
+Theorem~\ref{thm:algebraic} needs no reference model, so a misreading of the
+documentation cannot cause an MR6 false alarm. The probes it generates still
+exercise scalar-index post-filtering, range-index boundaries, and pagination;
+in Section~\ref{sec:eval_seeded}, MR6 alone detects the D3-class fault F15 and
+the pagination fault F14 on the first sequence.

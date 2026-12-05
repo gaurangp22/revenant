@@ -1,7 +1,5 @@
 % ---------------------------------------------------------------
-% references.bib -- every DOI / arXiv ID below was resolved against
-% CrossRef or the arXiv API on 2026-09-24. Author lists copied from
-% the registry record, not typed from memory.
+% references.bib -- verified against CrossRef / arXiv / vendor docs
 % ---------------------------------------------------------------
 
 % ===== Vector databases: systems, surveys, indexes =====
@@ -26,6 +24,26 @@
   pages   = {824--836},
   year    = {2020},
   doi     = {10.1109/TPAMI.2018.2889473}
+}
+
+@article{johnson2021faiss,
+  author  = {Jeff Johnson and Matthijs Douze and Herv{\'e} J{\'e}gou},
+  title   = {Billion-Scale Similarity Search with {GPUs}},
+  journal = {IEEE Transactions on Big Data},
+  volume  = {7},
+  number  = {3},
+  pages   = {535--547},
+  year    = {2021},
+  doi     = {10.1109/TBDATA.2019.2921572}
+}
+
+@inproceedings{wang2021milvus,
+  author    = {Jianguo Wang and Xiaomeng Yi and Rentong Guo and Hai Jin and Peng Xu and Shengjun Li and Xiangyu Wang and Xiangzhou Guo and Chengming Li and Xiaohai Xu and Kun Yu and Yuxing Yuan and Yinghao Zou and Jiquan Long and Yudong Cai and Zhenxiang Li and Zhifeng Zhang and Yihua Mo and Jun Gu and Ruiyi Jiang and Yi Wei and Charles Xie},
+  title     = {Milvus: A Purpose-Built Vector Data Management System},
+  booktitle = {Proceedings of the 2021 International Conference on Management of Data (SIGMOD)},
+  pages     = {2614--2627},
+  year      = {2021},
+  doi       = {10.1145/3448016.3457550}
 }
 
 @inproceedings{gollapudi2023filtered,
@@ -62,7 +80,7 @@
   year   = {2026},
   eprint = {2608.12812},
   archivePrefix = {arXiv},
-  note   = {Preprint}
+  note   = {arXiv:2608.12812}
 }
 
 % ===== Testing / reliability of vector databases =====
@@ -73,7 +91,7 @@
   year   = {2025},
   eprint = {2502.20812},
   archivePrefix = {arXiv},
-  note   = {Preprint}
+  note   = {arXiv:2502.20812}
 }
 
 @misc{xie2025bugs,
@@ -138,7 +156,7 @@
   year   = {2025},
   eprint = {2503.21424},
   archivePrefix = {arXiv},
-  note   = {Preprint}
+  note   = {arXiv:2503.21424}
 }
 
 @article{alvaro2023queue,
@@ -191,7 +209,18 @@
   doi     = {10.14778/3430915.3430918}
 }
 
-% ===== Metamorphic testing and the oracle problem =====
+@article{herlihy1990linearizability,
+  author  = {Maurice P. Herlihy and Jeannette M. Wing},
+  title   = {Linearizability: A Correctness Condition for Concurrent Objects},
+  journal = {ACM Transactions on Programming Languages and Systems (TOPLAS)},
+  volume  = {12},
+  number  = {3},
+  pages   = {463--492},
+  year    = {1990},
+  doi     = {10.1145/78969.78972}
+}
+
+% ===== Metamorphic testing, oracle problem, and statistical evaluation =====
 
 @article{chen2018mt,
   author  = {Tsong Yueh Chen and Fei-Ching Kuo and Huai Liu and Pak-Lok Poon and Dave Towey and T. H. Tse and Zhi Quan Zhou},
@@ -226,6 +255,39 @@
   doi     = {10.1109/TSE.2014.2372785}
 }
 
+@article{arcuri2014hitchhiker,
+  author  = {Andrea Arcuri and Lionel Briand},
+  title   = {A Hitchhiker's Guide to Statistical Tests for Assessing Randomized Algorithms in Software Engineering},
+  journal = {Software Testing, Verification and Reliability},
+  volume  = {24},
+  number  = {3},
+  pages   = {219--250},
+  year    = {2014},
+  doi     = {10.1002/stvr.1486}
+}
+
+@article{vargha2000a12,
+  author  = {Andr{\'a}s Vargha and Harold D. Delaney},
+  title   = {A Critique and Improvement of the {CL} Common Language Effect Size Statistics of {McGraw} and {Wong}},
+  journal = {Journal of Educational and Behavioral Statistics},
+  volume  = {25},
+  number  = {2},
+  pages   = {101--132},
+  year    = {2000},
+  doi     = {10.3102/10769986025002101}
+}
+
+@article{wilson1927probable,
+  author  = {Edwin B. Wilson},
+  title   = {Probable Inference, the Law of Succession, and Statistical Inference},
+  journal = {Journal of the American Statistical Association},
+  volume  = {22},
+  number  = {158},
+  pages   = {209--212},
+  year    = {1927},
+  doi     = {10.1080/01621459.1927.10502953}
+}
+
 % ===== Stateful / model-based testing, contracts, minimisation =====
 
 @inproceedings{claessen2000quickcheck,
@@ -255,7 +317,7 @@
   year   = {2026},
   eprint = {2604.08633},
   archivePrefix = {arXiv},
-  note   = {Preprint}
+  note   = {arXiv:2604.08633}
 }
 
 @article{zeller2002dd,
@@ -276,6 +338,22 @@
   pages     = {335--346},
   year      = {2012},
   doi       = {10.1145/2254064.2254104}
+}
+
+@inproceedings{zheng2014torturing,
+  author    = {Mai Zheng and Joseph Tucek and Dachuan Huang and Feng Qin and Mark Lillibridge and Elizabeth S. Yang and Bill W. Zhao and Shashank Singh},
+  title     = {Torturing Databases for Fun and Profit},
+  booktitle = {11th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {449--464},
+  year      = {2014}
+}
+
+@inproceedings{pillai2014alice,
+  author    = {Thanumalayan Sankaranarayana Pillai and Vijay Chidambaram and Ramnatthan Alagappan and Samer Al-Kiswany and Andrea C. Arpaci-Dusseau and Remzi H. Arpaci-Dusseau},
+  title     = {All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications},
+  booktitle = {11th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {433--448},
+  year      = {2014}
 }
 
 % ===== Vendor documentation (the "contracts") =====
@@ -322,6 +400,27 @@
   year         = {2026}
 }
 
+@misc{chroma_docs,
+  author       = {{Chroma}},
+  title        = {Chroma Documentation: Metadata Filtering and Collection API},
+  howpublished = {\url{https://docs.trychroma.com/}},
+  year         = {2026}
+}
+
+@misc{lancedb_docs,
+  author       = {{LanceDB}},
+  title        = {LanceDB Documentation: Vector Search, Scalar Indexes, and Compaction},
+  howpublished = {\url{https://lancedb.github.io/lancedb/}},
+  year         = {2026}
+}
+
+@misc{duckdb_vss_docs,
+  author       = {{DuckDB}},
+  title        = {Vector Similarity Search ({VSS}) Extension Documentation},
+  howpublished = {\url{https://duckdb.org/docs/extensions/vss.html}},
+  year         = {2026}
+}
+
 @misc{milvus_consistency,
   author       = {{Milvus}},
   title        = {Consistency},
@@ -354,26 +453,10 @@
   year         = {2026}
 }
 
-@inproceedings{zheng2014torturing,
-  author    = {Mai Zheng and Joseph Tucek and Dachuan Huang and Feng Qin and Mark Lillibridge and Elizabeth S. Yang and Bill W. Zhao and Shashank Singh},
-  title     = {Torturing Databases for Fun and Profit},
-  booktitle = {11th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  pages     = {449--464},
-  year      = {2014}
-}
-
-@inproceedings{pillai2014alice,
-  author    = {Thanumalayan Sankaranarayana Pillai and Vijay Chidambaram and Ramnatthan Alagappan and Samer Al-Kiswany and Andrea C. Arpaci-Dusseau and Remzi H. Arpaci-Dusseau},
-  title     = {All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications},
-  booktitle = {11th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  pages     = {433--448},
-  year      = {2014}
-}
-
 @misc{qdrant_pr11075,
   author       = {{Qdrant}},
   title        = {Don't skip post-filtering for filters with must\_not},
   howpublished = {Pull request \#11075, \url{https://github.com/qdrant/qdrant/pull/11075}},
-  note         = {Merged 10 October 2026 into the development branch; fixes issue \#11056},
+  note         = {Merged 10 October 2026; shipped in Qdrant 1.20.x; fixes issue \#11056},
   year         = {2026}
 }

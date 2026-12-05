@@ -55,7 +55,7 @@ const bisect = bAll
 
 const d3 = readJSON(R("d3_versions.json")).map((v) => ({ server: v.server, bug: v.bug }));
 
-const legacy = readJSON(path.join(ROOT, "scripts", "dashboard", "data.json"));
+const legacy = readJSON(R("qdrant_d1_supplementary.json"));
 const ext = readJSON(R("journal", "qdrant_extended.json"));
 const strip = (o) => {
   const { kinds, findings_sample, findings_summary, null_semantics, disabled_ops, weight_overrides, ...rest } = o;

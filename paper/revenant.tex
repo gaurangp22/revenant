@@ -1,0 +1,132 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+\ifCLASSOPTIONcompsoc
+  \usepackage[nocompress]{cite}
+\else
+  \usepackage{cite}
+\fi
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+
+\newcommand{\sys}{\textsc{Revenant}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\repo}{\url{https://github.com/gaurangp22/revenant}}
+
+\lstdefinestyle{py}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=4pt,
+  xleftmargin=1.2em,
+  frame=tb,
+  belowcaptionskip=4pt,
+  framerule=0.4pt,
+  showstringspaces=false,
+  commentstyle=\color{gray},
+  keywordstyle=\bfseries
+}
+% IEEEtran sets multi-line captions in a top-aligned \parbox, whose depth
+% listings ignores; box the caption so the frame starts below its last line.
+\makeatletter
+\AtBeginDocument{\def\lst@makecaption#1#2{\vbox{\@makecaption{#1}{#2}\par\vskip\z@}}}
+\makeatother
+
+\begin{document}
+
+\title{Revenant: Contract-Aware Stateful Testing of Vector Database Systems}
+
+\author{Gaurang~Pant, Shreya~Singh, and Deepak%
+\IEEEcompsocitemizethanks{\IEEEcompsocthanksitem G.~Pant, S.~Singh, and
+Deepak are with the School of Computer Science and Engineering, Galgotias
+University, India.}}
+
+\markboth{}%
+{Pant \MakeLowercase{\textit{et al.}}: Contract-Aware Stateful Testing of Vector Database Systems}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+Vector database management systems (VDBMSs) underpin retrieval-augmented
+generation and semantic search. Defect studies report that their most common
+failures are silent wrong answers, such as returning deleted records, stale
+metadata, or points that violate a filter, yet automated testing has mostly
+targeted crashes or static recall benchmarks. Two obstacles explain the gap:
+approximate nearest-neighbour (ANN) search has no exact expected answer, and
+engines reorganise their storage in the background while clients keep writing.
+We observe that most VDBMS guarantees do not depend on ANN approximation and
+are stated in vendor documentation. We model a VDBMS as a transition system
+$\mathcal{M}_\Theta$ parameterised by explicit semantic choices $\Theta$, and
+show that exact per-query oracles, history-level metamorphic relations, and
+algebraic filter laws raise no false positives on any engine that conforms to
+its contract under $\Theta$, whichever valid ANN index it uses. We implement
+these oracles in \sys{}, a black-box stateful tester with adapters for four
+architectures: Qdrant (segments with copy-on-write proxies), ChromaDB (SQLite
+plus HNSWlib), LanceDB (columnar Arrow/MVCC with deletion vectors), and
+DuckDB-VSS (C++ analytical engine with persistent HNSW). The tester forces
+background reorganisation, includes a $d{=}128$ regime in which HNSW traversal
+is exercised, checks asynchronous writes against concurrent readers,
+and shrinks failures into self-checking reproducers by three-phase delta
+debugging. Across 23 Qdrant server releases (1.10.1--1.20.3), \sys{} detected
+three long-lived silent defects: deletions permanently lost under cancelled
+optimisations, live points dropped from exact filtered search, and negation
+ignored on indexed fields. On ChromaDB~1.5.9, LanceDB~0.42.1, and
+DuckDB-VSS~2.0.1 it found that LanceDB's batch \code{merge\_insert} stores
+duplicate primary keys and drops zero vectors from Cosine search; that
+DuckDB's \code{vss} extension segfaults when an empty HNSW index is compacted
+twice, on Linux and Windows and in releases back to 1.4.4; and that the four
+engines disagree on duplicate IDs, \code{null} payloads, zero vectors, and
+negation over missing keys. On a 20-fault benchmark,
+\sys{} detected every fault in all 60 runs (median one sequence to
+detection, median three-operation reproducers) and outperformed every ablation
+($\hat{A}_{12} \ge 0.81$, $p < 10^{-7}$). The brute-force reference model
+accounts for under 2\% of runtime up to $d{=}384$.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Vector databases, metamorphic testing, test oracle, stateful testing,
+model-based testing, approximate nearest neighbour search, database reliability.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\input{sec_intro}
+\input{sec_background}
+\input{sec_formal}
+\input{sec_approach}
+\input{sec_setup}
+\input{sec_eval_seeded}
+\input{sec_eval_qdrant}
+\input{sec_eval_crossvendor}
+\input{sec_discussion}
+\input{sec_related}
+\input{sec_conclusion}
+
+% TODO before submission: file the drafts in docs/upstream_reports/ and add the
+% issue numbers (and any maintainer confirmation) to Sec. eval_crossvendor.
+\section*{Data Availability}
+\sys{}, all four VDBMS adapters (Qdrant, ChromaDB, LanceDB, DuckDB-VSS),
+the 20-fault simulator, experiment drivers, raw JSON results, statistical
+scripts, and standalone reproducers are openly archived at \repo{}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

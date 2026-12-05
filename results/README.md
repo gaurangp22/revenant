@@ -25,4 +25,5 @@ violation) and `repro_*.py` (stand-alone reproducers, run as `python repro_X.py 
 | `current_restart/`, `restart_1.19.1/`, `restart_1.19.0_no_rebuild/` | crash-restart campaigns | Section IV-C |
 | `current_optimizer_activity.json` | optimiser runs and collection status on 1.19.2 | Section IV-C |
 | `d3_versions.json` | D3 checked on 22 releases | Section IV-C |
+| `qdrant_d1_supplementary.json` | D1 ablation, persistence, optimiser and restart summaries collected from the files above, read by the dashboard | Table VI |
 | `versions_preliminary/` | the earlier run of the version study (superseded by `versions/`) | none |

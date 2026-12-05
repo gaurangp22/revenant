@@ -1,24 +1,29 @@
-\section{Conclusion}
+\section{Conclusion and Future Work}
 \label{sec:conclusion}
 
-Vector databases are tested mostly for speed and crashes, yet their most common
-defects are silent wrong answers. We showed that most of their correctness
-properties do not depend on approximation, that vendors already document many
-of them, and that a stateful tester which checks those documented contracts
-against a brute-force model, checks the system against itself through
-metamorphic relations, and forces background reorganisation to happen during
-short tests, finds the defects that matter. Across 22 Qdrant releases,
-\sys{} found three: deletions lost when an optimisation is cancelled, live
-points dropped from exact searches, and a negation ignored on indexed fields,
-the last still present in the current release. It localised the first two to
-single upstream fixes without access to the source code, and every ingredient
-of the approach was needed to find the first. On the current release,
-hundreds of crash-restarts never lost an acknowledged write, and \sys{}
-exposed an undocumented divergence in null-payload semantics. Next steps are
-adapters for further systems, an oracle for time-bounded consistency levels,
-and testing under asynchronous writes and replication.
+Vector databases are usually benchmarked for recall and latency and fuzzed for
+crashes, yet their most common production defects are silent wrong answers
+triggered by stateful mutations, secondary-index shortcuts, and background
+reorganisation. We showed that the ANN oracle problem affects only two ranking
+checks (A1, A2), while most VDBMS guarantees admit exact oracles that are sound
+modulo an explicit semantic parameter vector $\Theta$.
 
-\section*{Data Availability}
-\sys{}, the seeded-fault simulator, all experiment scripts, raw results,
-minimised reproducers for the three defects and a live demonstration dashboard
-are available at \repo{}.
+\sys{} combines exact reference-model checking, model-free history and
+algebraic metamorphic relations (MR1--MR7, including TLP-V and contradiction
+absorption), forced background reorganisation, a graph-forced
+high-dimensional regime, asynchronous/concurrent checks, hard-kill restarts,
+and reproducibility-gated delta debugging, with adapters for four VDBMS
+architectures. Across 23 Qdrant releases (1.10.1--1.20.3) it detected three
+multi-year silent defects, and it found no violations on the latest release
+under the durability, asynchronous, and graph-forced regimes we tested. On
+ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1, the contract audit and
+stateful campaigns found long-standing duplicate primary keys and dropped zero
+vectors in LanceDB, a segfault in DuckDB's \code{vss} extension that two
+compactions of an empty HNSW index trigger, and disagreements among all four
+engines on duplicate IDs, \code{null} payloads, zero vectors, and negation
+over missing keys. These results suggest that VDBMS vendors should state such
+semantics explicitly and test them statefully.
+
+Future work will extend \sys{} to distributed replicated clusters with
+time-bounded staleness oracles (e.g., Milvus \emph{Bounded} consistency),
+hybrid dense--sparse retrieval, and quantised index mutation paths.
