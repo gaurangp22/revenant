@@ -52,8 +52,14 @@ class QdrantAdapter:
     @property
     def semantics(self) -> dict:
         """Declared behaviour where the docs are silent (see reference.SEMANTICS).
-        Server: set_payload(null) removes the key. Local mode: stores null."""
-        return {"set_payload_null_deletes": not self.local}
+        Server: set_payload(null) removes the key. Local mode is a Python library
+        whose behaviour changed (it stored null before qdrant-client 1.20 and
+        removes the key from 1.20), so for local mode it is observed once and cached."""
+        if not self.local:
+            return {"set_payload_null_deletes": True}
+        if not hasattr(self, "_local_null_deletes"):
+            self._local_null_deletes = self.probe_null_semantics()
+        return {"set_payload_null_deletes": self._local_null_deletes}
 
     def probe_null_semantics(self) -> bool:
         """Observe whether this target removes a key on set_payload(null)."""

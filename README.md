@@ -2,8 +2,8 @@
 
 Contract-aware stateful testing of vector database systems.
 
-[![Revenant demo](https://github.com/gaurangp22/revenent/actions/workflows/demo.yml/badge.svg)](https://github.com/gaurangp22/revenent/actions/workflows/demo.yml)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/gaurangp22/revenent)
+[![Revenant demo](https://github.com/gaurangp22/revenant/actions/workflows/demo.yml/badge.svg)](https://github.com/gaurangp22/revenant/actions/workflows/demo.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/gaurangp22/revenant)
 
 Vector databases answer nearest-neighbour queries approximately, so a wrong answer is easy to mistake for normal approximation error. Revenant avoids the problem by checking only what must hold exactly: filters, counts, deletes, exhaustive search and the effect of index rebuilds. It runs long random operation sequences against a database and a reference model side by side, and reports any disagreement the database's documented contract does not allow.
 

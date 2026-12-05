@@ -220,10 +220,16 @@ def test_null_semantics_declared_store_and_restore():
 
 def test_local_mode_null_semantics_probe():
     pytest.importorskip("qdrant_client")
+    from importlib.metadata import version
     from revenant.adapters.qdrant_adapter import QdrantAdapter
     a = QdrantAdapter(":memory:")
-    assert a.semantics == {"set_payload_null_deletes": False}
-    assert a.probe_null_semantics() is False      # local mode stores null
+    # qdrant-client local mode stored null on set_payload before 1.20; from 1.20
+    # it removes the key, as the server does. The probe must report what it sees,
+    # and the declared semantics for local mode must follow the probe.
+    major, minor = (int(x) for x in version("qdrant-client").split(".")[:2])
+    deletes = (major, minor) >= (1, 20)
+    assert a.probe_null_semantics() is deletes
+    assert a.semantics == {"set_payload_null_deletes": deletes}
 
 
 # ------------------------------------------------- replay and reproducers
