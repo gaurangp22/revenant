@@ -9,7 +9,7 @@ targeting a point inside the proxied segment, and a collection configuration
 change cancelling that optimisation. None of these occurs in static ANN
 benchmarks~\cite{rashmiks2026eval}, crash-oriented API
 fuzzers~\cite{wang2026vdbfuzz}, or integration tests that wait for collections
-to reach an idle state before checking assertions. Moreover, its symptoms are
+to reach an idle state before checking assertions. Its symptoms are also
 silent: resurrected records come back with plausible similarity scores, and
 inflated counts look like normal ingestion unless checked against an exact
 state model or an independent replay. Our ablation on Qdrant~1.19.0 supports
@@ -87,7 +87,7 @@ The 20 seeded faults were authored after the initial oracle design and could
 favour \sys{}. We mitigate this by deriving F01--F14 from independent empirical
 bug taxonomies~\cite{wang2025roadmap,xie2025bugs}, deriving F15--F20 from
 observed production failure mechanisms (e.g., Qdrant~D3 and cross-engine
-compaction/durability paths), and, more importantly, by evaluating \sys{}
+compaction/durability paths), and by evaluating \sys{}
 on four production VDBMSs whose defects we did not inject. The seeded
 simulator and the reference model were written by the same authors, so the
 100\% detection rate on seeded faults should be read as a check of the

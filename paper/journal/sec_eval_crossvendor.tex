@@ -261,9 +261,9 @@ Dimension $d$ & Ops & SUT (s) & Model $\mathcal{M}_\Theta$ (s) & Model Share & T
 \centering
 \includegraphics[width=\columnwidth]{fig_overhead_scalability.pdf}
 \caption{Scalability and overhead across embedding dimensions $d \in \{8, 64,
-128, 384\}$: (a)~the brute-force reference model consistently accounts for
-under 2\% of wall-clock time; (b)~end-to-end throughput scales smoothly with
-vector size.}
+128, 384\}$: (a)~the brute-force reference model accounts for
+1.4--1.9\% of wall-clock time; (b)~throughput falls from 8.9 to 3.0 operations
+per second as $d$ grows, driven by the engine rather than the model.}
 \label{fig:overhead}
 \end{figure}
 

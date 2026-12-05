@@ -1,7 +1,7 @@
 """Minimal reproducer: DuckDB + vss segfaults when an empty HNSW index is
 compacted twice.
 
-Found by VecContract (MR1_idempotence repeats every write, so a single
+Found by Revenant (MR1_idempotence repeats every write, so a single
 "rebuild" became two PRAGMA hnsw_compact_index calls). Further reduction by
 hand showed that no inserts, CHECKPOINT or persistence setting are needed.
 

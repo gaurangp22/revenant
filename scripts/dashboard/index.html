@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VecContract Live Demo</title>
+<title>Revenant Live Demo</title>
 <style>
 :root{
   color-scheme: dark;
@@ -119,7 +119,7 @@ footer{color:var(--muted);font-size:13px;padding:30px 0}
 <section id="hero">
   <div class="kicker">Galgotias University &middot; School of Computer Science and Engineering</div>
   <h1>When Deleted Vectors Come Back</h1>
-  <p class="lede">VecContract tests vector databases (the storage behind ChatGPT-style retrieval) against the promises
+  <p class="lede">Revenant tests vector databases (the storage behind ChatGPT-style retrieval) against the promises
   written in their own documentation. It runs random but valid operation sequences, forces the database to reorganise
   itself in the background, and compares every answer with a brute-force &ldquo;truth&rdquo; model.</p>
   <div class="tiles">
@@ -134,7 +134,7 @@ footer{color:var(--muted);font-size:13px;padding:30px 0}
   <div class="kicker">How it works</div>
   <h2>Same operations, two worlds, one judge</h2>
   <p class="lede">Approximate search makes &ldquo;correct&rdquo; fuzzy, but most promises are exact: a deleted point must
-  never come back, every result must match the filter, counts must be right. VecContract checks exactly those.</p>
+  never come back, every result must match the filter, counts must be right. Revenant checks exactly those.</p>
   <svg class="pipe chart" viewBox="0 0 1100 230" id="pipe">
     <rect x="10" y="80" width="170" height="70" rx="10"/><text x="95" y="110" text-anchor="middle">Random valid</text><text x="95" y="128" text-anchor="middle">operations</text>
     <rect x="300" y="20" width="200" height="70" rx="10"/><text x="400" y="50" text-anchor="middle">Qdrant</text><text class="sub" x="400" y="70" text-anchor="middle">forced to vacuum, merge, re-index</text>
@@ -153,7 +153,7 @@ footer{color:var(--muted);font-size:13px;padding:30px 0}
 <section id="d1">
   <div class="kicker">Live demo 1 &middot; bug D1</div>
   <h2>Deleted data comes back</h2>
-  <p class="lede">VecContract found this 6-step sequence by itself. On Qdrant up to 1.19.0, a point deleted while the
+  <p class="lede">Revenant found this 6-step sequence by itself. On Qdrant up to 1.19.0, a point deleted while the
   database is optimising comes back when a setting changes, and it stays back. Each square below is one point id.</p>
   <div class="btns">
     <button class="danger" id="run-d1-old">Run on Qdrant 1.19.0 (affected)</button>
@@ -179,7 +179,7 @@ footer{color:var(--muted);font-size:13px;padding:30px 0}
   </div>
   <div class="banner" id="d1-banner"></div>
   <div class="panel" id="d1-report" style="display:none;margin-top:14px">
-    <h3>The bug report VecContract writes (self-checking script, shortened)</h3>
+    <h3>The bug report Revenant writes (self-checking script, shortened)</h3>
 <span class="code">client.upsert("c", points=[...163 points...], wait=True)   # starts a background optimisation
 client.count("c")
 client.delete("c", points_selector=PointIdsList(points=[163]), wait=True)
@@ -223,7 +223,7 @@ client.scroll("c")    # expected 162 points; Qdrant 1.10 to 1.19.0 also return d
   <div class="kicker">Live demo 3 &middot; planted bug</div>
   <h2>Find it, then shrink it to a bug report</h2>
   <p class="lede">Pick one of 14 bugs to plant in a simulated database (F01: deleted points reappear after an index
-  rebuild). VecContract generates random sequences until a check fails, then cuts the failing run down to the few steps
+  rebuild). Revenant generates random sequences until a check fails, then cuts the failing run down to the few steps
   that matter. Ground truth is known here, so this measures how good the checks are.</p>
   <div class="btns"><select id="fault-pick" style="font:inherit;font-size:14px;padding:9px;border-radius:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line)"></select>
     <button class="primary" id="run-faults">Plant the bug and hunt</button></div>
@@ -273,7 +273,7 @@ client.scroll("c")    # expected 162 points; Qdrant 1.10 to 1.19.0 also return d
   <div class="defects" id="defects"></div>
 </section>
 
-<footer>VecContract &middot; Gaurang Pant, Shreya Singh, Dr. Deepak &middot; School of Computer Science and Engineering,
+<footer>Revenant &middot; Gaurang Pant, Shreya Singh, Dr. Deepak &middot; School of Computer Science and Engineering,
 Galgotias University &middot; results from <code style="display:inline;padding:1px 4px">results/</code>, live demos against Docker containers.</footer>
 </main>
 <div id="tip"></div>

@@ -147,7 +147,7 @@
  "ablation": [
   {
    "config": "vecc",
-   "label": "VecContract (full)",
+   "label": "Revenant (full)",
    "violating": 31,
    "sequences": 40
   },
@@ -222,7 +222,7 @@
    "F14_scroll_drops_page_boundary"
   ],
   "configs": [
-   "VecContract",
+   "Revenant",
    "Random ops + all oracles",
    "Stateful ops + crash oracle",
    "Random API + crash oracle"

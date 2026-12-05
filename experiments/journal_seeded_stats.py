@@ -28,8 +28,8 @@ import time
 
 from scipy import stats
 
-from veccontract.adapters.faulty import FAULTS, FaultySystem
-from veccontract.campaign import run_campaign
+from revenant.adapters.faulty import FAULTS, FaultySystem
+from revenant.campaign import run_campaign
 
 
 def wilson_ci(k: int, n: int, z: float = 1.959963984540054):

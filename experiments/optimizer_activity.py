@@ -16,10 +16,10 @@ import json
 import time
 import urllib.request
 
-from veccontract import reference as R
-from veccontract.adapters.qdrant_adapter import QdrantAdapter
-from veccontract.executor import run_sequence
-from veccontract.generator import StatefulGenerator
+from revenant import reference as R
+from revenant.adapters.qdrant_adapter import QdrantAdapter
+from revenant.executor import run_sequence
+from revenant.generator import StatefulGenerator
 
 
 def collection_telemetry(url, coll):
@@ -62,7 +62,7 @@ def main():
     a = ap.parse_args()
     srv = None
     if a.server_binary:
-        from veccontract.adapters.managed import ManagedQdrant
+        from revenant.adapters.managed import ManagedQdrant
         srv = ManagedQdrant(a.server_binary, port=6392)
         srv.start()
         a.url = srv.url

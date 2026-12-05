@@ -21,7 +21,7 @@
 \newtheorem{definition}{Definition}
 \newtheorem{theorem}{Theorem}
 
-\newcommand{\sys}{\textsc{VecContract}}
+\newcommand{\sys}{\textsc{Revenant}}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\repo}{\url{https://github.com/gaurangp22/research-}}
 
@@ -43,7 +43,7 @@
 
 \begin{document}
 
-\title{When Deleted Vectors Come Back: Formal Contract-Aware Stateful Testing Across Vector Database Architectures}
+\title{Revenant: Contract-Aware Stateful Testing of Vector Database Systems}
 
 \author{Gaurang~Pant, Shreya~Singh, and Deepak%
 \IEEEcompsocitemizethanks{\IEEEcompsocthanksitem G.~Pant, S.~Singh, and
@@ -52,7 +52,7 @@ University, India.}}
 
 % Running header left clean for unpublished manuscript / preprint submission
 \markboth{PREPRINT --- UNDER PREPARATION}%
-{Pant \MakeLowercase{\textit{et al.}}: Formal Contract-Aware Stateful Testing Across Vector Database Architectures}
+{Pant \MakeLowercase{\textit{et al.}}: Revenant: Contract-Aware Stateful Testing of Vector Database Systems}
 
 \IEEEtitleabstractindextext{%
 \begin{abstract}
@@ -74,7 +74,7 @@ architectures: Qdrant (segments with copy-on-write proxies), ChromaDB (SQLite
 plus HNSWlib), LanceDB (columnar Arrow/MVCC with deletion vectors), and
 DuckDB-VSS (C++ analytical engine with persistent HNSW). The tester forces
 background reorganisation, includes a $d{=}128$ regime in which HNSW traversal
-is actually exercised, checks asynchronous writes against concurrent readers,
+is exercised, checks asynchronous writes against concurrent readers,
 and shrinks failures into self-checking reproducers by three-phase delta
 debugging. Across 23 Qdrant server releases (1.10.1--1.20.3), \sys{} detected
 three long-lived silent defects: deletions permanently lost under cancelled

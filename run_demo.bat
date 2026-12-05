@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ================================================
-echo  VecContract demo
+echo  Revenant demo
 echo ================================================
 echo.
 if exist ".venv\installed.ok" goto installed

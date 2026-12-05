@@ -77,53 +77,43 @@ is verified for reproducibility and shrunk by three-phase delta debugging into
 a standalone, self-checking reproducer.
 
 \paragraph*{Contributions}
-This article makes six contributions:
+This article makes five contributions:
 \begin{enumerate}
-  \item \textbf{Formal approximation-independence theory (Section~\ref{sec:formal}):}
-        A parameterized transition semantics $\mathcal{M}_\Theta$ and soundness
-        theorems proving that exact per-query oracles (O1--O9, E1), history
-        metamorphic relations (MR1--MR5, MR7), and model-free algebraic filter
-        laws (MR6: contradiction absorption, TLP-V query partitioning, and
-        range monotonicity) incur zero false positives modulo declared semantic
-        parameters $\Theta$.
-  \item \textbf{\sys{} cross-architecture framework (Section~\ref{sec:approach}):}
-        An open-source stateful tester featuring capability-aware generation,
-        pluggable adapters for four heterogeneous VDBMSs, high-dimensional
-        graph-forced execution ($d{=}128$), asynchronous/concurrent oracles
-        (\code{O10}--\code{O11}), crash-restart testing, and 3-phase delta
-        debugging.
-  \item \textbf{Longitudinal study across 23 Qdrant releases (Section~\ref{sec:eval_qdrant}):}
-        Detection of three multi-year silent defects: permanent deletion
-        resurrection under cancelled optimisations (D1, 1.10.1--1.19.0),
-        dropped live points in exact filtered search (D2, 1.10.1--1.18.0), and
-        ignored negations on indexed fields (D3, 1.15.0--1.19.2). D1 and D2
-        had already been fixed upstream when we detected them in older
-        releases; D3 was present in the then-latest release, 1.19.2, and was
-        fixed independently by the vendor shortly before our campaign. We
-        localise D1 and D2 black-box via fixed-client release bisection and
-        operation ablation, show that D1 survives restarts and server
-        upgrades, and test Qdrant~1.20.3 under graph-forced,
-        asynchronous/concurrent, and crash-restart regimes.
-  \item \textbf{Cross-vendor evaluation and contract divergence audit (Section~\ref{sec:eval_crossvendor}):}
-        A contract audit and stateful testing study spanning
-        Qdrant~1.20.3, ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1,
-        finding a four-way batch duplicate-ID incompatibility (including
-        permanent primary-key duplication in LanceDB that survives compaction
-        and reopen, present since at least 0.21.0, and first-write-wins in
-        DuckDB), a segfault in DuckDB's \code{vss} extension when an empty
-        HNSW index is compacted twice (found by \code{MR1\_idempotence},
-        confirmed on Linux and Windows and in releases 1.4.4--2.0.1), zero
-        vectors dropped from Cosine search in LanceDB and \code{NaN} distances
-        in DuckDB, and cross-path \code{null} divergence in Qdrant.
-  \item \textbf{A 20-fault benchmark with statistical comparison (Section~\ref{sec:eval_seeded}):}
-        Evaluating five configurations across 20 silent faults (60 runs each)
-        with Fisher's exact test, Mann--Whitney $U$, Vargha--Delaney
-        $\hat{A}_{12}$, and Wilson 95\% confidence intervals, showing 60/60
-        detection (median 1.0 sequence, median 3-operation shrunk reports) and
-        demonstrating how \code{MR6} detects D3-class faults on the first
-        sequence without a reference model.
-  \item \textbf{Dimensionality overhead analysis and practitioner guidelines (Sections~\ref{sec:eval_crossvendor}--\ref{sec:discussion}):}
-        Measurements of reference-model overhead up to $d{=}384$, and
-        specification and CI testing guidelines for VDBMS vendors and
-        RAG engineers.
+  \item \textbf{A contract model with explicit semantic parameters (Section~\ref{sec:formal}):}
+        A transition semantics $\mathcal{M}_\Theta$ in which the choices engines
+        legitimately disagree on (\code{null} handling, negation over missing
+        fields, duplicate ids in a batch, availability of exhaustive search)
+        are parameters rather than assumptions. Under a correct $\Theta$, the
+        exact oracles (O1--O9, E1), the history relations (MR1--MR5, MR7) and
+        the model-free filter laws of MR6 (contradiction, two-valued query
+        partitioning, range monotonicity) raise no alarm on a conforming engine.
+  \item \textbf{\sys{}, an open-source stateful tester (Section~\ref{sec:approach}):}
+        Capability-aware generation, adapters for four architecturally
+        different VDBMSs, asynchronous and concurrent oracles
+        (\code{O10}--\code{O11}), crash-restart testing, and three-phase delta
+        debugging that emits standalone reproducers. The reference model costs
+        under 2\% of run time up to $d{=}384$.
+  \item \textbf{A longitudinal study of 23 Qdrant releases (Section~\ref{sec:eval_qdrant}):}
+        Black-box detection of three silent defects: deleted points that come
+        back after a cancelled optimisation (D1, 1.10.1--1.19.0), live points
+        dropped from exact filtered search (D2, 1.10.1--1.18.0), and negation
+        ignored on indexed fields (D3, 1.15.0--1.19.2). All three were fixed by
+        the vendor; D1 and D2 before our campaign, D3 independently, four days
+        before it. We bisect D1 and D2 to their fix releases, show that D1
+        survives restarts and upgrades, and test Qdrant~1.20.3 under
+        high-dimensional, asynchronous and crash-restart workloads.
+  \item \textbf{A cross-engine study of Qdrant, ChromaDB, LanceDB and DuckDB-VSS (Section~\ref{sec:eval_crossvendor}):}
+        Three new defects in current releases: LanceDB stores duplicate
+        primary keys from a single \code{merge\_insert} batch (since at least
+        0.21.0), LanceDB drops zero vectors from exhaustive Cosine search
+        (since 0.30.0), and DuckDB's \code{vss} extension segfaults when an
+        empty HNSW index is compacted twice (1.4.4--2.0.1, Linux and Windows).
+        The audit also documents where the four engines legitimately disagree,
+        which a naive differential test would report as bugs.
+  \item \textbf{A 20-fault benchmark with fault-level statistics (Section~\ref{sec:eval_seeded}):}
+        Five configurations, three runs per fault. The full tester detects
+        60/60 runs with a median shrunk report of three operations; every
+        ablation misses at least seven faults it finds (exact McNemar
+        $p \le 0.0078$). \code{MR6} alone detects the D3-class fault on the
+        first sequence, without a reference model.
 \end{enumerate}

@@ -13,7 +13,7 @@ export default function Footer() {
           </div>
           <div className="muted">Galgotias University, School of Computer Science and Engineering</div>
           <div className="mono small muted" style={{ marginTop: 10 }}>
-            VecContract · B.Tech capstone 2026-27 · this page runs entirely offline from scripts/dashboard.py
+            Revenant · B.Tech capstone 2026-27 · this page runs entirely offline from scripts/dashboard.py
           </div>
         </div>
       </div>

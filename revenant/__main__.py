@@ -1,8 +1,8 @@
 """Command line:
 
-    python -m veccontract --target http://localhost:6333 --sequences 500 --ops 60 --out results/qdrant_run1
-    python -m veccontract --target :memory: --sequences 50            # qdrant-client local mode
-    python -m veccontract --target fake --faults F01_resurrect_after_rebuild --sequences 100
+    python -m revenant --target http://localhost:6333 --sequences 500 --ops 60 --out results/qdrant_run1
+    python -m revenant --target :memory: --sequences 50            # qdrant-client local mode
+    python -m revenant --target fake --faults F01_resurrect_after_rebuild --sequences 100
 """
 import argparse
 import json
@@ -13,7 +13,7 @@ from .campaign import CONFIGS, run_campaign
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="veccontract")
+    ap = argparse.ArgumentParser(prog="revenant")
     ap.add_argument("--target", default=":memory:", help="Qdrant URL, ':memory:' for local mode, or 'fake'")
     ap.add_argument("--faults", nargs="*", default=[], help=f"seeded faults for --target fake: {sorted(FAULTS)}")
     ap.add_argument("--config", default="vecc", choices=sorted(CONFIGS))

@@ -19,10 +19,10 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from veccontract import ops as O                                   # noqa: E402
-from veccontract.adapters.managed import ManagedQdrant             # noqa: E402
-from veccontract.adapters.qdrant_adapter import QdrantAdapter      # noqa: E402
-from veccontract.executor import run_sequence                      # noqa: E402
+from revenant import ops as O                                   # noqa: E402
+from revenant.adapters.managed import ManagedQdrant             # noqa: E402
+from revenant.adapters.qdrant_adapter import QdrantAdapter      # noqa: E402
+from revenant.executor import run_sequence                      # noqa: E402
 
 
 def observe(client, coll, live):
@@ -53,7 +53,7 @@ def main():
                   key=lambda f: f["minimised_len"])
     f = cand[a.pick]
     ops = [O.from_json(o) for o in f["minimised"]]
-    from veccontract.reference import ReferenceModel
+    from revenant.reference import ReferenceModel
     ref = ReferenceModel(8, "Dot")
     seen = set()
     for o in ops:

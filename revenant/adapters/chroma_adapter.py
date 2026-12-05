@@ -77,7 +77,7 @@ def _negate_chroma(c: F.Cond) -> dict:
 
 
 def _to_chroma_where(cond: Optional[F.Cond]) -> Optional[dict]:
-    """Translate a scalar-compatible VecContract filter AST to ChromaDB's `where` dict."""
+    """Translate a scalar-compatible Revenant filter AST to ChromaDB's `where` dict."""
     if cond is None:
         return None
     if isinstance(cond, F.Match):
@@ -183,7 +183,7 @@ class ChromaAdapter:
             shutil.rmtree(self.path, ignore_errors=True)
 
     def _convert_score(self, raw_dist: float) -> float:
-        """Convert ChromaDB distance into VecContract's canonical score convention."""
+        """Convert ChromaDB distance into Revenant's canonical score convention."""
         if self.distance == "Euclid":
             # Chroma l2 space returns squared L2 distance
             return math.sqrt(max(0.0, float(raw_dist)))

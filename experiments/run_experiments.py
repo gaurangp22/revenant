@@ -21,9 +21,9 @@ import warnings
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 warnings.filterwarnings("ignore")
 
-from veccontract.adapters.faulty import FAULTS, FaultySystem          # noqa: E402
-from veccontract.adapters.qdrant_adapter import QdrantAdapter          # noqa: E402
-from veccontract.campaign import CONFIGS, run_campaign                  # noqa: E402
+from revenant.adapters.faulty import FAULTS, FaultySystem          # noqa: E402
+from revenant.adapters.qdrant_adapter import QdrantAdapter          # noqa: E402
+from revenant.campaign import CONFIGS, run_campaign                  # noqa: E402
 
 
 def e1(out, reps, budget, n_ops):

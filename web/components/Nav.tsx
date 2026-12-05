@@ -46,7 +46,7 @@ export default function Nav() {
             <img src="/galgotias_emblem.jpg" alt="Galgotias University emblem" />
           </span>
           <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
-            <span className="brand-name">VecContract</span>
+            <span className="brand-name">Revenant</span>
             <span className="brand-sub">Galgotias University</span>
           </span>
         </a>

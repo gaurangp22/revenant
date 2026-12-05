@@ -3,7 +3,7 @@ import { Fig, Stat, H2 } from "@/components/Fig";
 import { WindowGrid, RateChart, C } from "@/components/charts";
 import { data, FINDINGS, CONFIG_LABEL } from "@/lib/data";
 import { defectGrid, totals } from "@/lib/derived";
-import { PAPER_TITLE, PAPER_SUBTITLE, AUTHORS, AFFILIATION, PROJECT } from "@/lib/meta";
+import { PAPER_TITLE, AUTHORS, AFFILIATION, PROJECT } from "@/lib/meta";
 import { fmt } from "@/lib/stats";
 import { Cite } from "@/components/Cite";
 
@@ -18,7 +18,7 @@ export default function Overview() {
     <>
       <div className="kicker">Results companion · {PROJECT}</div>
       <h1>{PAPER_TITLE}</h1>
-      <p className="lede">{PAPER_SUBTITLE}. A stateful tester runs long operation sequences against a vector database and a reference model side by side, and treats any disagreement the contract does not allow as a bug.</p>
+      <p className="lede">A stateful tester runs long operation sequences against a vector database and a reference model side by side, and treats any disagreement the contract does not allow as a bug.</p>
       <div className="byline">
         {AUTHORS.join(", ")} · {AFFILIATION}
       </div>
@@ -110,9 +110,9 @@ export default function Overview() {
   );
 }
 
-const BIBTEX = `@article{pant2026deleted,
-  title   = {When Deleted Vectors Come Back: Contract-Aware Stateful
-             Testing Across Vector Database Architectures},
+const BIBTEX = `@article{pant2026revenant,
+  title   = {Revenant: Contract-Aware Stateful Testing of
+             Vector Database Systems},
   author  = {Pant, Gaurang and Singh, Shreya and Deepak},
   year    = {2026},
   note    = {Manuscript under review}

@@ -2,7 +2,7 @@
 fragment compaction, BTree/Bitmap/LabelList scalar indexes, and MVCC storage).
 
 Exercises LanceDB's real storage engine:
-  - Fixed PyArrow schema supporting all 6 VecContract payload fields including
+  - Fixed PyArrow schema supporting all 6 Revenant payload fields including
     arrays (`tags: list<string>`) and nullable fields (`note: string`).
   - Native `merge_insert` upserts, SQL-filtered `update()` and `delete()`.
   - Real Rust scalar indexes (`BTREE`, `BITMAP`, `LABEL_LIST`) via
@@ -49,7 +49,7 @@ def _sql_lit(v: Any) -> str:
 
 
 def _to_lance_sql(cond: Optional[F.Cond]) -> Optional[str]:
-    """Translate VecContract filter AST to LanceDB DataFusion SQL WHERE expression.
+    """Translate Revenant filter AST to LanceDB DataFusion SQL WHERE expression.
 
     Implements two-valued Qdrant semantics over nullable Arrow columns:
     missing/NULL keys evaluate to FALSE on positive predicates, and TRUE under

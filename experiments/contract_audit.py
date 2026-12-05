@@ -385,7 +385,7 @@ def main():
 
     results = {}
     if args.qdrant_binary:
-        from veccontract.adapters.managed import ManagedQdrant
+        from revenant.adapters.managed import ManagedQdrant
         os.environ["NO_PROXY"] = "127.0.0.1,localhost"
         os.environ["no_proxy"] = "127.0.0.1,localhost"
         srv = ManagedQdrant(args.qdrant_binary, port=6392)

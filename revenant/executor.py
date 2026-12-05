@@ -29,7 +29,7 @@ def run_sequence(system, ops: Sequence[O.Op], dim: int, distance: str,
                  oracle_mode: str = "full", stop_at_first: bool = True,
                  recall_threshold: float = 0.5, keep_observations: bool = False) -> RunResult:
     """oracle_mode:
-         "full"  - all oracles (VecContract)
+         "full"  - all oracles (Revenant)
          "crash" - only E1_unexpected_error (baseline: crash/exception oracle)
     """
     ref = ReferenceModel(dim, distance)

@@ -20,7 +20,7 @@ export default function Bugs() {
   const { tip, show, hide } = useTip();
   const rel = d?.d3_versions.map((v) => v.server) ?? [];
   return (
-    <Section id="bugs" num="08" eyebrow="The three bugs" red title="Three silent wrong answers in a production database" lede="None of them raises an error. Each one returns data that the documentation says cannot be returned, or hides data that must be returned. VecContract shrank each one to a self-checking reproducer of a few operations.">
+    <Section id="bugs" num="08" eyebrow="The three bugs" red title="Three silent wrong answers in a production database" lede="None of them raises an error. Each one returns data that the documentation says cannot be returned, or hides data that must be returned. Revenant shrank each one to a self-checking reproducer of a few operations.">
       <div className="bugs">
         {(d?.defects ?? []).map((b, i) => {
           const open = b.status === "open";

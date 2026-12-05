@@ -102,7 +102,7 @@ export default function FaultHunt() {
       num="05"
       eyebrow="Live demo · planted fault hunt"
       title="Plant a bug, watch it get caught and shrunk"
-      lede="To measure detection power, VecContract runs against a simulator with 14 planted faults, each modelled on a real class of database bug. Pick one: the generator runs 40-operation sequences until an oracle fires, then delta debugging (ddmin) removes operations while the failure still reproduces."
+      lede="To measure detection power, Revenant runs against a simulator with 14 planted faults, each modelled on a real class of database bug. Pick one: the generator runs 40-operation sequences until an oracle fires, then delta debugging (ddmin) removes operations while the failure still reproduces."
     >
       <Reveal>
         <div className="row" style={{ gap: 14, marginBottom: 20 }}>

@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ================================================
-echo  VecContract live dashboard
+echo  Revenant live dashboard
 echo ================================================
 if exist ".venv\installed.ok" goto installed
 echo First run: creating a Python environment and installing (1-2 minutes)...

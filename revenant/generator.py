@@ -1,6 +1,6 @@
 """Random operation-sequence generators.
 
-StatefulGenerator  - VecContract's generator. Tracks the logical state with
+StatefulGenerator  - Revenant's generator. Tracks the logical state with
                      its own reference model so every operation is valid
                      (updates target existing points, filters use real
                      payload values, ids are re-used after deletion so that

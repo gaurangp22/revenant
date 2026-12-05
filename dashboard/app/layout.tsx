@@ -23,8 +23,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <aside className="side">
             <div className="brand">
               <div className="mark">
-                {PROJECT.slice(0, 3)}
-                <span>{PROJECT.slice(3)}</span>
+                {PROJECT}
+                <span>.</span>
               </div>
               <div className="tag">{PAPER_SUBTITLE}</div>
             </div>

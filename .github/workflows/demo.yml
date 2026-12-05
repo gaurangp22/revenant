@@ -1,6 +1,6 @@
 # Runs the test suite and the four-step demonstration against a real
 # Qdrant 1.19.2 server on every push. Open the "Actions" tab to see the log.
-name: VecContract demo
+name: Revenant demo
 
 on:
   push:

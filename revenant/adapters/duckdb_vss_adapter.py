@@ -46,7 +46,7 @@ def _sql_lit(v: Any) -> str:
 
 
 def _to_duck_sql(cond: Optional[F.Cond]) -> Optional[str]:
-    """Translate VecContract filter AST to DuckDB SQL WHERE expression with
+    """Translate Revenant filter AST to DuckDB SQL WHERE expression with
     two-valued Boolean semantics via COALESCE(..., FALSE)."""
     if cond is None:
         return None

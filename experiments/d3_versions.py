@@ -10,7 +10,7 @@ import sys
 import warnings
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from veccontract.adapters.managed import ManagedQdrant  # noqa: E402
+from revenant.adapters.managed import ManagedQdrant  # noqa: E402
 
 
 def check(url):

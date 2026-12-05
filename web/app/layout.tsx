@@ -10,7 +10,7 @@ import "./globals.css";
 import "./components.css";
 
 export const metadata: Metadata = {
-  title: "VecContract · When Deleted Vectors Come Back",
+  title: "Revenant · When Deleted Vectors Come Back",
   description: "Contract-aware stateful testing of vector databases. Galgotias University, School of CSE.",
   icons: { icon: "/galgotias_emblem.jpg" },
 };

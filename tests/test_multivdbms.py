@@ -1,20 +1,20 @@
-"""Unit and integration tests for VecContract 2.0 cross-vendor adapters,
+"""Unit and integration tests for the Revenant cross-vendor adapters,
 algebraic laws (MR6), persistence invariance (MR7), and extended faults.
 """
 import warnings
 import pytest
 
-from veccontract import filters as F
-from veccontract import ops as O
-from veccontract.campaign import run_campaign
-from veccontract.metamorphic import check_algebraic_laws, check_persistence
+from revenant import filters as F
+from revenant import ops as O
+from revenant.campaign import run_campaign
+from revenant.metamorphic import check_algebraic_laws, check_persistence
 
 warnings.filterwarnings("ignore")
 
 
 def test_chroma_adapter_smoke_and_persistence():
     pytest.importorskip("chromadb")
-    from veccontract.adapters.chroma_adapter import ChromaAdapter
+    from revenant.adapters.chroma_adapter import ChromaAdapter
     a = ChromaAdapter()
     try:
         st = run_campaign(a, n_sequences=2, config="vecc_v2", seed0=0, n_ops=20,
@@ -30,7 +30,7 @@ def test_chroma_adapter_smoke_and_persistence():
 
 def test_lancedb_adapter_smoke_and_persistence():
     pytest.importorskip("lancedb")
-    from veccontract.adapters.lancedb_adapter import LanceDBAdapter
+    from revenant.adapters.lancedb_adapter import LanceDBAdapter
     a = LanceDBAdapter()
     try:
         st = run_campaign(a, n_sequences=2, config="vecc_v2", seed0=0, n_ops=20,
@@ -44,7 +44,7 @@ def test_lancedb_adapter_smoke_and_persistence():
 
 def test_duckdb_vss_adapter_smoke_and_persistence():
     pytest.importorskip("duckdb")
-    from veccontract.adapters.duckdb_vss_adapter import DuckDBVSSAdapter
+    from revenant.adapters.duckdb_vss_adapter import DuckDBVSSAdapter
     a = DuckDBVSSAdapter()
     try:
         st = run_campaign(a, n_sequences=2, config="vecc_v2", seed0=0, n_ops=20,

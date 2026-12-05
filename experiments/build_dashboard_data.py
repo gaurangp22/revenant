@@ -46,7 +46,7 @@ def main():
                                                             (0.0 if v == "1.19.0" and ablation_zero else None))}
               for v in sorted(set(bis) | set(bnr), key=vkey)]
 
-    labels = {"vecc": "VecContract (full)", "mr_only": "Metamorphic relations only",
+    labels = {"vecc": "Revenant (full)", "mr_only": "Metamorphic relations only",
               "no_rebuild": "without index rebuild", "no_profile": "without optimiser stress profile",
               "random_full": "state-unaware generator", "stateful_crash": "crash oracle only",
               "random_crash": "random API + crash oracle"}
@@ -56,7 +56,7 @@ def main():
 
     e1 = rows(os.path.join(R, "final_prelim", "e1_fault_detection.csv"))
     configs = ["vecc", "random_full", "stateful_crash", "random_crash"]
-    clabels = ["VecContract", "Random ops + all oracles", "Stateful ops + crash oracle", "Random API + crash oracle"]
+    clabels = ["Revenant", "Random ops + all oracles", "Stateful ops + crash oracle", "Random API + crash oracle"]
     faults = sorted({r["fault"] for r in e1})
     matrix = [[sum(int(r["detected"]) for r in e1 if r["fault"] == f and r["config"] == c) for f in faults]
               for c in configs]

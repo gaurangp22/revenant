@@ -1,7 +1,7 @@
 """Deep cross-vendor stateful testing campaigns on three additional production VDBMSs:
 ChromaDB (1.5.9), LanceDB (0.42.1), and DuckDB-VSS (2.0.1).
 
-Runs VecContract v2 (exact oracles O1-O9, E1 + MR1-MR7 including algebraic filter
+Runs Revenant (exact oracles O1-O9, E1 + MR1-MR7 including algebraic filter
 laws and persistence invariance) across all three distance metrics (Dot, Cosine,
 Euclid) with restarts/reopens and index/compaction lifecycles enabled.
 """
@@ -12,10 +12,10 @@ import os
 import time
 import warnings
 
-from veccontract.adapters.chroma_adapter import ChromaAdapter
-from veccontract.adapters.duckdb_vss_adapter import DuckDBVSSAdapter
-from veccontract.adapters.lancedb_adapter import LanceDBAdapter
-from veccontract.campaign import run_campaign
+from revenant.adapters.chroma_adapter import ChromaAdapter
+from revenant.adapters.duckdb_vss_adapter import DuckDBVSSAdapter
+from revenant.adapters.lancedb_adapter import LanceDBAdapter
+from revenant.campaign import run_campaign
 
 warnings.filterwarnings("ignore")
 

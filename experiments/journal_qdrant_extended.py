@@ -18,14 +18,14 @@ import os
 import time
 import urllib.request
 
-from veccontract import filters as F
-from veccontract import ops as O
-from veccontract.adapters.managed import ManagedQdrant
-from veccontract.adapters.qdrant_adapter import QdrantAdapter, STRESS_PROFILE
-from veccontract.async_exec import run_async_concurrent_sequence
-from veccontract.campaign import run_campaign
-from veccontract.generator import StatefulGenerator
-from veccontract.metamorphic import probes
+from revenant import filters as F
+from revenant import ops as O
+from revenant.adapters.managed import ManagedQdrant
+from revenant.adapters.qdrant_adapter import QdrantAdapter, STRESS_PROFILE
+from revenant.async_exec import run_async_concurrent_sequence
+from revenant.campaign import run_campaign
+from revenant.generator import StatefulGenerator
+from revenant.metamorphic import probes
 
 
 def run_d3_check(url: str) -> dict:
@@ -118,7 +118,7 @@ def run_async_campaign(url: str, n_sequences: int = 30) -> dict:
 
 def run_overhead_sweep(url: str) -> list:
     """Measure reference model vs SUT latency across dimensions d in {8, 64, 128, 384}."""
-    from veccontract.reference import ReferenceModel
+    from revenant.reference import ReferenceModel
     rows = []
     a = QdrantAdapter(url, profile=STRESS_PROFILE)
     for dim in (8, 64, 128, 384):

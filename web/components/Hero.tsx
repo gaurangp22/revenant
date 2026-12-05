@@ -33,7 +33,7 @@ export default function Hero() {
               Contract-aware stateful testing of vector databases
             </motion.p>
             <motion.p className="hero-text" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.26, ease }}>
-              <b>VecContract</b> drives the real Qdrant server and a brute-force truth model with the same random but valid
+              <b>Revenant</b> drives the real Qdrant server and a brute-force truth model with the same random but valid
               operations, forces background reorganisation while it does so, and flags every answer that breaks a documented
               contract. Every failure is shrunk to a reproducer of a few lines.
             </motion.p>

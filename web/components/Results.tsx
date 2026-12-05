@@ -448,7 +448,7 @@ export default function Results() {
               <div>
                 <h3>14 planted faults × 4 testing approaches</h3>
                 <p className="small muted" style={{ margin: "6px 0 0" }}>
-                  Runs (of 3) in which each approach detected each fault. Only VecContract finds all of them; random API calls with a
+                  Runs (of 3) in which each approach detected each fault. Only Revenant finds all of them; random API calls with a
                   crash oracle find none.
                 </p>
               </div>

@@ -16,9 +16,9 @@ $PY experiments/version_study.py --root "$ROOT" --out results/bisect_fixed_clien
 (cd experiments && ../$PY real_bug_study.py --root "$ROOT" --server 1.19.0 --client-python "$HERE/$PY" --out ../results/real_bug)
 # RQ6: current release, three distances, then crash-restart
 for D in Dot Cosine Euclid; do
-  $PY -m veccontract --server-binary "$ROOT/srv/1.19.2/qdrant" --sequences 100 --ops 60 --distance $D \
+  $PY -m revenant --server-binary "$ROOT/srv/1.19.2/qdrant" --sequences 100 --ops 60 --distance $D \
       --null-semantics auto --out results/current_$D
 done
-$PY -m veccontract --server-binary "$ROOT/srv/1.19.2/qdrant" --sequences 40 --ops 60 --restart-weight 0.03 \
+$PY -m revenant --server-binary "$ROOT/srv/1.19.2/qdrant" --sequences 40 --ops 60 --restart-weight 0.03 \
     --null-semantics auto --out results/current_restart
 $PY experiments/optimizer_activity.py --server-binary "$ROOT/srv/1.19.2/qdrant" --out results/current_optimizer_activity.json

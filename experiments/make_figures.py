@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 R = sys.argv[1] if len(sys.argv) > 1 else "results/prelim"
 e1 = pd.read_csv(os.path.join(R, "e1_fault_detection.csv"))
 cfg_order = ["vecc", "random_full", "stateful_crash", "random_crash"]
-cfg_label = ["VecContract", "Random ops + all oracles", "Stateful ops + crash oracle", "Random API + crash oracle"]
+cfg_label = ["Revenant", "Random ops + all oracles", "Stateful ops + crash oracle", "Random API + crash oracle"]
 faults = sorted(e1.fault.unique())
 reps = e1.rep.nunique()
 det = e1.pivot_table(index="fault", columns="config", values="detected", aggfunc="sum").reindex(index=faults, columns=cfg_order)

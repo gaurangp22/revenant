@@ -2,7 +2,7 @@
 IEEE TSE journal manuscript (`paper/journal/`).
 
 Figures:
-  1. fig_architecture.pdf      - VecContract multi-VDBMS architecture diagram
+  1. fig_architecture.pdf      - Revenant multi-VDBMS architecture diagram
   2. fig_fault20_heatmap.pdf   - 20 seeded faults x 5 configurations heatmap
   3. fig_qdrant_history_ci.pdf - 23 Qdrant releases (1.10.1-1.20.3) with Wilson 95% CIs
   4. fig_crossvendor_matrix.pdf- Cross-vendor semantic contract & divergence matrix
@@ -133,7 +133,7 @@ def make_fault20_heatmap():
     flabels = [x.split("_")[0] for x in faults]
     configs = ["vecc_v2", "random_full", "mr_only", "stateful_crash", "random_crash"]
     clabels = [
-        f"VecContract ({data['summary']['vecc_v2']['detected_runs']}/60)",
+        f"Revenant ({data['summary']['vecc_v2']['detected_runs']}/60)",
         f"Random + oracles ({data['summary']['random_full']['detected_runs']}/60)",
         f"Model-free MR1-MR6 ({data['summary']['mr_only']['detected_runs']}/60)",
         f"Stateful + crash ({data['summary']['stateful_crash']['detected_runs']}/60)",

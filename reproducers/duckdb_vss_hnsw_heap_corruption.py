@@ -2,7 +2,7 @@
 corruption (Windows STATUS_HEAP_CORRUPTION 0xc0000374 / SIGABRT) after
 repeated PRAGMA hnsw_compact_index + CHECKPOINT followed by vector inserts.
 
-Discovered automatically by VecContract 2.0 during MR1_idempotence replay on
+Found automatically by Revenant during MR1_idempotence replay on
 seed 313 and minimised from 48 operations down to 4 operations.
 """
 import os

@@ -1,4 +1,4 @@
-"""Four-step demonstration of VecContract.
+"""Four-step demonstration of Revenant.
 
     python scripts/demo.py                       # all steps; Qdrant at $QDRANT_URL or http://localhost:6333
     python scripts/demo.py --offline             # steps 1-2 only (no database server needed)
@@ -45,7 +45,7 @@ def campaign(name, extra):
     d = os.path.join(OUT, name)
     shutil.rmtree(d, ignore_errors=True)
     t = time.time()
-    p = run([PY, "-m", "veccontract", *extra, "--out", d], capture_output=True, text=True)
+    p = run([PY, "-m", "revenant", *extra, "--out", d], capture_output=True, text=True)
     if p.returncode != 0:
         print(p.stdout[-2000:], p.stderr[-2000:])
         sys.exit("campaign failed")

@@ -8,14 +8,14 @@ writes <out>/<name>/{summary.json,findings.jsonl} plus one row of <out>/real_bug
         --client-python .venv/bin/python --out results/real_bug
 
 Configurations (all 40 sequences of 60 operations, seeds 0..39, unless --sequences):
-  vecc            VecContract as in the paper
-  no_rebuild      VecContract without the index-rebuild operation (update_collection)
-  no_profile      VecContract without the optimiser stress profile
+  vecc            Revenant as in the paper
+  no_rebuild      Revenant without the index-rebuild operation (update_collection)
+  no_profile      Revenant without the optimiser stress profile
   mr_only         stateful generation, metamorphic relations only (no reference-model oracles)
   random_full     state-unaware generation, all oracles
   stateful_crash  stateful generation, crash oracle only
   random_crash    random API testing with a crash oracle
-  vecc_shrink     VecContract with replay and minimisation (fewer sequences, see --shrink-sequences)
+  vecc_shrink     Revenant with replay and minimisation (fewer sequences, see --shrink-sequences)
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def run(root, sv, python, out, name, args, sequences, ops, port):
     try:
         assert wait_ready(port) == sv
         d = os.path.join(out, name)
-        cmd = [python, "-m", "veccontract", "--target", f"http://localhost:{port}", "--sequences", str(sequences),
+        cmd = [python, "-m", "revenant", "--target", f"http://localhost:{port}", "--sequences", str(sequences),
                "--ops", str(ops), "--null-semantics", "auto", "--out", d] + args
         t = time.time()
         p = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, PYTHONWARNINGS="ignore"))

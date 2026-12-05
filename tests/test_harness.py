@@ -5,14 +5,14 @@ import warnings
 import numpy as np
 import pytest
 
-from veccontract import filters as F
-from veccontract import ops as O
-from veccontract.adapters.faulty import FAULTS, FAULTS_14, FaultySystem
-from veccontract.campaign import run_campaign
-from veccontract.executor import run_sequence
-from veccontract.generator import StatefulGenerator
-from veccontract.reference import ReferenceModel
-from veccontract.shrink import make_predicate, shrink
+from revenant import filters as F
+from revenant import ops as O
+from revenant.adapters.faulty import FAULTS, FAULTS_14, FaultySystem
+from revenant.campaign import run_campaign
+from revenant.executor import run_sequence
+from revenant.generator import StatefulGenerator
+from revenant.reference import ReferenceModel
+from revenant.shrink import make_predicate, shrink
 
 warnings.filterwarnings("ignore")
 
@@ -126,13 +126,13 @@ def test_shrinker_produces_small_failing_sequence():
 
 def test_local_mode_smoke():
     pytest.importorskip("qdrant_client")
-    from veccontract.adapters.qdrant_adapter import QdrantAdapter
+    from revenant.adapters.qdrant_adapter import QdrantAdapter
     st = run_campaign(QdrantAdapter(":memory:"), 3, "vecc", n_ops=30)
     assert st.ops_executed > 0
 
 
 # ------------------------------------------------- MR4 (review fix, 2026-10-04)
-from veccontract.metamorphic import check_relations
+from revenant.metamorphic import check_relations
 
 
 def _mr4_fires(fault, seeds=range(60)):
@@ -183,7 +183,7 @@ def test_mr4_independent_of_reference_null_semantics():
 
 
 # ------------------------------------- metrics and null semantics (review fix)
-from veccontract import reference as R
+from revenant import reference as R
 
 
 class _NullDeletes(FaultySystem):
@@ -220,7 +220,7 @@ def test_null_semantics_declared_store_and_restore():
 
 def test_local_mode_null_semantics_probe():
     pytest.importorskip("qdrant_client")
-    from veccontract.adapters.qdrant_adapter import QdrantAdapter
+    from revenant.adapters.qdrant_adapter import QdrantAdapter
     a = QdrantAdapter(":memory:")
     assert a.semantics == {"set_payload_null_deletes": False}
     assert a.probe_null_semantics() is False      # local mode stores null
@@ -239,7 +239,7 @@ def test_self_checking_reproducer(tmp_path):
     corrupted expectation it must report one."""
     import subprocess
     import sys
-    from veccontract.shrink import repro_script
+    from revenant.shrink import repro_script
     ops = StatefulGenerator(3, n_ops=25, id_pool=40).generate()
     ops = ops[: max(i for i, o in enumerate(ops) if o.kind in ("scroll", "count")) + 1]
     src = repro_script(ops, 8, "Dot")
@@ -257,7 +257,7 @@ def test_self_checking_reproducer(tmp_path):
 
 
 def test_disable_ops_removes_kind():
-    from veccontract.generator import DEFAULT_WEIGHTS
+    from revenant.generator import DEFAULT_WEIGHTS
     w = {k: (0.0 if k == "rebuild" else v) for k, v in DEFAULT_WEIGHTS.items()}
     for seed in range(10):
         assert all(o.kind != "rebuild" for o in StatefulGenerator(seed, n_ops=80, weights=w).generate())
@@ -273,8 +273,8 @@ def test_mr_only_config_detects_self_inconsistency():
                     reason="set VC_QDRANT_BINARY to a qdrant binary to test crash-restart")
 def test_managed_crash_restart_keeps_acknowledged_writes():
     import os
-    from veccontract.adapters.managed import ManagedQdrant
-    from veccontract.adapters.qdrant_adapter import QdrantAdapter
+    from revenant.adapters.managed import ManagedQdrant
+    from revenant.adapters.qdrant_adapter import QdrantAdapter
     srv = ManagedQdrant(os.environ["VC_QDRANT_BINARY"], port=6395)
     srv.start()
     try:

@@ -1,4 +1,4 @@
-"""Historical version study: run the same VecContract campaign against a series
+"""Historical version study: run the same Revenant campaign against a series
 of Qdrant releases, each driven by its *matching* qdrant-client version.
 
 Setup (once):   bash experiments/setup_versions.sh  <dir>      # binaries + per-client venvs
@@ -46,7 +46,7 @@ def run_pair(root, sv, cv, out, port, sequences, ops, seed, shrink, extra, pytho
         version = wait_ready(port)
         assert version == sv, (version, sv)
         d = os.path.join(out, sv)
-        cmd = [python or os.path.join(root, "venv", cv, "bin", "python"), "-m", "veccontract",
+        cmd = [python or os.path.join(root, "venv", cv, "bin", "python"), "-m", "revenant",
                "--target", f"http://localhost:{port}", "--sequences", str(sequences), "--ops", str(ops),
                "--seed", str(seed), "--null-semantics", "auto", "--out", d] + ([] if shrink else ["--no-shrink"]) + extra
         t = time.time()

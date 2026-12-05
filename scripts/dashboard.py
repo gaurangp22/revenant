@@ -1,4 +1,4 @@
-"""VecContract live demo dashboard.
+"""Revenant live demo dashboard.
 
     python scripts/dashboard.py            # opens http://localhost:8765 in the browser
 
@@ -29,14 +29,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 warnings.simplefilter("ignore")
 
-from veccontract import ops as O                                  # noqa: E402
-from veccontract import reference as R                            # noqa: E402
-from veccontract.adapters.faulty import FAULTS, FaultySystem      # noqa: E402
-from veccontract.executor import run_sequence                     # noqa: E402
-from veccontract.generator import StatefulGenerator               # noqa: E402
-from veccontract.metamorphic import check_relations               # noqa: E402
-from veccontract.reference import ReferenceModel                  # noqa: E402
-from veccontract.shrink import make_predicate, shrink             # noqa: E402
+from revenant import ops as O                                  # noqa: E402
+from revenant import reference as R                            # noqa: E402
+from revenant.adapters.faulty import FAULTS, FaultySystem      # noqa: E402
+from revenant.executor import run_sequence                     # noqa: E402
+from revenant.generator import StatefulGenerator               # noqa: E402
+from revenant.metamorphic import check_relations               # noqa: E402
+from revenant.reference import ReferenceModel                  # noqa: E402
+from revenant.shrink import make_predicate, shrink             # noqa: E402
 
 HERE = os.path.join(ROOT, "scripts", "dashboard")
 WEB = os.path.join(ROOT, "web", "out")          # built Next.js dashboard (npm run build in web/)
@@ -126,7 +126,7 @@ def _scroll_ids(client, coll):
 
 def demo_resurrect(emit, q):
     """D1: replay the minimised sequence until the race is hit; show the resurrected points."""
-    from veccontract.adapters.qdrant_adapter import QdrantAdapter
+    from revenant.adapters.qdrant_adapter import QdrantAdapter
     target = q.get("target", ["old"])[0]
     url = TARGETS[target]
     ver = version(url)
@@ -137,7 +137,7 @@ def demo_resurrect(emit, q):
     ops = [O.from_json(o) for o in data["d1_sequence"]["ops"]]
     ad = QdrantAdapter(url)
     attempts = int(q.get("attempts", ["8"])[0])
-    emit("info", text=f"Qdrant {ver}: replaying the {len(ops)}-step sequence VecContract found (up to {attempts} times, "
+    emit("info", text=f"Qdrant {ver}: replaying the {len(ops)}-step sequence Revenant found (up to {attempts} times, "
                       f"because the bug is a race with background work)")
     for a in range(1, attempts + 1):
         ref = ReferenceModel(8, "Dot")
@@ -215,7 +215,7 @@ def demo_mustnot(emit, q):
 
 def demo_campaign(emit, q):
     """A short live campaign on the latest release: how much is checked, how much background work happens."""
-    from veccontract.adapters.qdrant_adapter import QdrantAdapter
+    from revenant.adapters.qdrant_adapter import QdrantAdapter
     url = TARGETS["new"]
     ver = version(url)
     if not ver:
@@ -321,7 +321,7 @@ def main():
     a = ap.parse_args()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://localhost:{a.port}"
-    print(f"VecContract dashboard: {url}   (Ctrl+C to stop)")
+    print(f"Revenant dashboard: {url}   (Ctrl+C to stop)")
     for k, v in TARGETS.items():
         print(f"  Qdrant {k:>3}: {v}  ->  {version(v) or 'not running (docker compose up -d)'}")
     if not a.no_browser:

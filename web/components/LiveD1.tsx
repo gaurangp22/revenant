@@ -126,7 +126,7 @@ export default function LiveD1() {
       num="03"
       eyebrow="Live demo · D1"
       title="Make Qdrant bring back a deleted point, live"
-      lede="This replays the 6-step sequence VecContract found against real Qdrant servers running on this machine. Each cell is a point id from 0 to 399. Because D1 is a race with background work, the dashboard retries up to 8 times."
+      lede="This replays the 6-step sequence Revenant found against real Qdrant servers running on this machine. Each cell is a point id from 0 to 399. Because D1 is a race with background work, the dashboard retries up to 8 times."
     >
       <Reveal>
         <div className="row" style={{ gap: 14, marginBottom: 20 }}>

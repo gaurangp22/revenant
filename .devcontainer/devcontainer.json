@@ -1,5 +1,5 @@
 {
-  "name": "VecContract demo (Python 3.11 + Qdrant 1.19.2)",
+  "name": "Revenant demo (Python 3.11 + Qdrant 1.19.2)",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/research",

@@ -58,7 +58,7 @@ const STEPS: Step[] = [
   },
   {
     title: "The fix in Qdrant 1.19.1",
-    text: "PR #10364 applies the proxy's recorded deletions to the wrapped segment before unwrapping it. VecContract finds no resurrection on 1.19.1 or 1.19.2.",
+    text: "PR #10364 applies the proxy's recorded deletions to the wrapped segment before unwrapping it. Revenant finds no resurrection on 1.19.1 or 1.19.2.",
     api: "Qdrant 1.19.1 (PR #10364): recorded deletions are applied before the proxy is unwrapped",
     dur: 6500,
   },
@@ -143,7 +143,7 @@ export default function Anatomy() {
           How a deleted point comes back to life
         </>
       }
-      lede="D1 affected every Qdrant release from 1.10.1 to 1.19.0. It needs three things at once: a background optimisation, a delete while it runs, and a settings change that cancels it. Random API testing never lines these up; VecContract's stateful generator and stress profile do."
+      lede="D1 affected every Qdrant release from 1.10.1 to 1.19.0. It needs three things at once: a background optimisation, a delete while it runs, and a settings change that cancels it. Random API testing never lines these up; Revenant's stateful generator and stress profile do."
     >
       <div ref={ref} className="panel corner anatomy">
         <div className="anat-controls">
