@@ -1,0 +1,98 @@
+{
+ "Dot": {
+  "sequences": 200,
+  "ops_generated": 12009,
+  "ops_executed": 12009,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 2434,
+   "set_payload": 836,
+   "delete": 837,
+   "delete_payload": 448,
+   "search": 2743,
+   "set_payload_filter": 440,
+   "update_vector": 608,
+   "rebuild": 335,
+   "count": 881,
+   "scroll": 876,
+   "retrieve": 387,
+   "delete_filter": 457,
+   "overwrite_payload": 419,
+   "create_index": 308
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 28.21,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": false
+  }
+ },
+ "Cosine": {
+  "sequences": 100,
+  "ops_generated": 6011,
+  "ops_executed": 6011,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 1159,
+   "rebuild": 145,
+   "delete_payload": 190,
+   "set_payload": 429,
+   "overwrite_payload": 219,
+   "scroll": 471,
+   "count": 392,
+   "search": 1385,
+   "retrieve": 240,
+   "delete_filter": 210,
+   "delete": 450,
+   "create_index": 173,
+   "update_vector": 342,
+   "set_payload_filter": 206
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 14.56,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": false
+  }
+ },
+ "Euclid": {
+  "sequences": 100,
+  "ops_generated": 6005,
+  "ops_executed": 6005,
+  "ops_skipped": 0,
+  "valid_op_rate": 1.0,
+  "kinds": {
+   "upsert": 1193,
+   "scroll": 396,
+   "count": 439,
+   "overwrite_payload": 213,
+   "delete_payload": 237,
+   "delete": 438,
+   "set_payload_filter": 241,
+   "search": 1337,
+   "set_payload": 419,
+   "create_index": 150,
+   "update_vector": 357,
+   "retrieve": 216,
+   "rebuild": 176,
+   "delete_filter": 193
+  },
+  "transition_coverage": 40,
+  "warnings": {},
+  "n_findings": 0,
+  "seconds": 14.42,
+  "null_semantics": {
+   "mode": "declared",
+   "modelled_deletes": false,
+   "observed_deletes": false
+  }
+ }
+}

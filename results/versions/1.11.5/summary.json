@@ -1,0 +1,34 @@
+{
+ "sequences": 40,
+ "ops_generated": 2403,
+ "ops_executed": 1824,
+ "ops_skipped": 0,
+ "valid_op_rate": 1.0,
+ "kinds": {
+  "upsert": 411,
+  "delete": 128,
+  "search": 409,
+  "count": 145,
+  "scroll": 111,
+  "delete_filter": 52,
+  "overwrite_payload": 64,
+  "update_vector": 91,
+  "rebuild": 55,
+  "set_payload": 113,
+  "delete_payload": 74,
+  "set_payload_filter": 68,
+  "retrieve": 59,
+  "create_index": 44
+ },
+ "transition_coverage": 39,
+ "warnings": {},
+ "n_findings": 35,
+ "seconds": 39.59,
+ "null_semantics": {
+  "mode": "auto",
+  "modelled_deletes": true,
+  "observed_deletes": true
+ },
+ "disabled_ops": [],
+ "weight_overrides": {}
+}

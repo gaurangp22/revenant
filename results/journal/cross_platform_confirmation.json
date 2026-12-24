@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-05",
+  "environments": {
+    "windows": "Windows 11 (10.0.26300), Python 3.14.6, project .venv",
+    "linux": "Ubuntu on WSL2, kernel 6.18.33.2-microsoft-standard-WSL2 x86_64, Python 3.14.4"
+  },
+  "latest_versions_checked_on_pypi": {"duckdb": "2.0.1", "lancedb": "0.42.1"},
+  "lancedb_dup_pk_merge_insert": {
+    "windows_0.42.1": "reproduced (count 2 after optimize+reopen, search returns id=1 twice)",
+    "linux_0.42.1": "reproduced",
+    "linux_older_versions": {"0.40.0": "reproduced", "0.30.0": "reproduced", "0.25.0": "reproduced", "0.21.0": "reproduced"}
+  },
+  "lancedb_zero_vector_cosine": {
+    "windows_0.42.1": "zero vector dropped from exact cosine search (1 of 2 rows returned)",
+    "linux_0.42.1": "dropped",
+    "linux_older_versions": {
+      "0.40.0": "dropped",
+      "0.30.0": "dropped",
+      "0.25.0": "returned with distance NaN, ranked first",
+      "0.21.0": "returned with distance NaN, ranked first"
+    }
+  },
+  "duckdb_vss_first_wins_and_nan": {
+    "windows_2.0.1": "reproduced (first-write-wins; zero vector cosine distance NaN)",
+    "linux_2.0.1": "reproduced"
+  },
+  "duckdb_vss_crash": {
+    "original_4op_reproducer_runs": {
+      "windows_2.0.1": {"crashed": 6, "runs": 20},
+      "linux_2.0.1_default": {"crashed": 29, "runs": 50, "signal": "SIGSEGV (rc 139)"},
+      "linux_2.0.1_MALLOC_CHECK_3": {"crashed": 35, "runs": 50}
+    },
+    "faulthandler_crash_site": "second PRAGMA hnsw_compact_index call, before any insert (25 of 25 faulting runs)",
+    "minimal_trigger": "CREATE TABLE; CREATE INDEX ... USING HNSW on the empty table; PRAGMA hnsw_compact_index twice",
+    "minimisation_variants_linux_2.0.1": {
+      "empty_index_single_compact_disk": {"crashed": 0, "runs": 20},
+      "empty_index_double_compact_disk": {"crashed": 10, "runs": 20},
+      "empty_index_double_compact_in_memory_no_persistence_flag": {"crashed": 11, "runs": 20},
+      "index_with_10_rows_double_compact_disk": {"crashed": 0, "runs": 20}
+    },
+    "metric_x_checkpoint_linux_2.0.1": {
+      "ip_ckpt": {"crashed": 14, "runs": 20},
+      "ip_nockpt": {"crashed": 17, "runs": 20},
+      "l2sq_ckpt": {"crashed": 16, "runs": 20},
+      "l2sq_nockpt": {"crashed": 13, "runs": 20},
+      "cosine_ckpt": {"crashed": 19, "runs": 20},
+      "cosine_nockpt": {"crashed": 16, "runs": 20}
+    },
+    "windows_2.0.1_minimal_in_memory": {"crashed": 9, "runs": 20},
+    "linux_older_versions_minimal_in_memory": {
+      "1.5.6": {"crashed": 16, "runs": 20},
+      "1.4.4": {"crashed": 9, "runs": 20},
+      "1.3.2": "not tested (no Python 3.14 wheel)"
+    }
+  }
+}

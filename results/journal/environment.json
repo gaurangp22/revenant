@@ -1,0 +1,77 @@
+{
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "qdrant-client": "1.19.1",
+    "matplotlib": "3.11.2"
+  },
+  "configs": {
+    "vecc_v2": {
+      "gen": "stateful",
+      "oracle": "full",
+      "mr": true,
+      "relations": [
+        "MR1_idempotence",
+        "MR2_order",
+        "MR4_fresh_rebuild",
+        "MR5_index_transparency",
+        "MR6_algebraic_laws",
+        "MR7_persistence_invariance"
+      ]
+    },
+    "mr_only": {
+      "gen": "stateful",
+      "oracle": "crash",
+      "mr": true,
+      "relations": [
+        "MR1_idempotence",
+        "MR2_order",
+        "MR4_fresh_rebuild",
+        "MR5_index_transparency",
+        "MR6_algebraic_laws"
+      ]
+    },
+    "random_full": {
+      "gen": "random",
+      "oracle": "full",
+      "mr": false,
+      "relations": []
+    },
+    "stateful_crash": {
+      "gen": "stateful",
+      "oracle": "crash",
+      "mr": false,
+      "relations": []
+    },
+    "random_crash": {
+      "gen": "random",
+      "oracle": "crash",
+      "mr": false,
+      "relations": []
+    },
+    "stateful_query": {
+      "gen": "stateful",
+      "oracle": "full",
+      "mr": false,
+      "relations": []
+    },
+    "without_mr6": {
+      "gen": "stateful",
+      "oracle": "crash",
+      "mr": true,
+      "relations": [
+        "MR1_idempotence",
+        "MR2_order",
+        "MR4_fresh_rebuild",
+        "MR5_index_transparency"
+      ]
+    }
+  },
+  "starts": [
+    0,
+    1000,
+    2000
+  ]
+}

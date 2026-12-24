@@ -1,0 +1,27 @@
+{
+ "sequences": 20,
+ "ops_generated": 1200,
+ "ops_executed": 1124,
+ "ops_skipped": 0,
+ "valid_op_rate": 0.9366666666666666,
+ "kinds": {
+  "upsert": 247,
+  "delete": 79,
+  "search": 248,
+  "count": 91,
+  "scroll": 68,
+  "delete_filter": 38,
+  "overwrite_payload": 41,
+  "update_vector": 60,
+  "rebuild": 34,
+  "set_payload": 66,
+  "create_index": 29,
+  "delete_payload": 45,
+  "retrieve": 40,
+  "set_payload_filter": 38
+ },
+ "transition_coverage": 40,
+ "warnings": {},
+ "n_findings": 7,
+ "seconds": 194.58
+}

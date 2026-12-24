@@ -1,0 +1,134 @@
+{
+ "ablation": [
+  {
+   "config": "vecc",
+   "label": "Revenant (full)",
+   "violating": 31,
+   "sequences": 40
+  },
+  {
+   "config": "no_rebuild",
+   "label": "without index rebuild",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "no_profile",
+   "label": "without optimiser stress profile",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "mr_only",
+   "label": "Metamorphic relations only",
+   "violating": 28,
+   "sequences": 40
+  },
+  {
+   "config": "random_full",
+   "label": "state-unaware generator",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "stateful_crash",
+   "label": "crash oracle only",
+   "violating": 0,
+   "sequences": 40
+  },
+  {
+   "config": "random_crash",
+   "label": "random API + crash oracle",
+   "violating": 0,
+   "sequences": 40
+  }
+ ],
+ "persistence": {
+  "server": "1.19.0",
+  "upgrade_to": "1.19.2",
+  "finding_seed": 17,
+  "minimised_len": 6,
+  "ops": [
+   "upsert",
+   "count",
+   "delete",
+   "rebuild",
+   "upsert",
+   "scroll"
+  ],
+  "deleted_ids": [
+   163
+  ],
+  "expected_live": 162,
+  "tries_until_failure": 1,
+  "at_failure": {
+   "status": "yellow",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  },
+  "after_idle": {
+   "status": "green",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  },
+  "after_restart_same_version": {
+   "status": "green",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  },
+  "after_upgrade": {
+   "status": "green",
+   "points": 163,
+   "expected_points": 162,
+   "count": 163,
+   "resurrected": [
+    163
+   ],
+   "missing": []
+  }
+ },
+ "optimizer": {
+  "url": "http://localhost:6392",
+  "server_version": "1.19.2",
+  "sequences": 10,
+  "ops_executed": 600,
+  "violations": 0,
+  "optimiser_runs": {
+   "config mismatch:done": 3,
+   "indexing:cancelled": 6,
+   "indexing:done": 18,
+   "merge:cancelled": 3,
+   "merge:done": 12,
+   "vacuum:cancelled": 8,
+   "vacuum:done": 20
+  },
+  "completed": 53,
+  "cancelled": 17,
+  "queries": 236,
+  "queries_by_status": {
+   "yellow": 199,
+   "green": 37
+  },
+  "share_queries_during_optimisation": 0.843
+ },
+ "restart": {
+  "sequences": 40,
+  "restarts": 396,
+  "findings": 0
+ }
+}

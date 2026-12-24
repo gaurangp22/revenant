@@ -1,0 +1,59 @@
+{
+ "server": "1.19.0",
+ "upgrade_to": "1.19.2",
+ "finding_seed": 17,
+ "minimised_len": 6,
+ "ops": [
+  "upsert",
+  "count",
+  "delete",
+  "rebuild",
+  "upsert",
+  "scroll"
+ ],
+ "deleted_ids": [
+  163
+ ],
+ "expected_live": 162,
+ "tries_until_failure": 1,
+ "at_failure": {
+  "status": "yellow",
+  "points": 163,
+  "expected_points": 162,
+  "count": 163,
+  "resurrected": [
+   163
+  ],
+  "missing": []
+ },
+ "after_idle": {
+  "status": "green",
+  "points": 163,
+  "expected_points": 162,
+  "count": 163,
+  "resurrected": [
+   163
+  ],
+  "missing": []
+ },
+ "after_restart_same_version": {
+  "status": "green",
+  "points": 163,
+  "expected_points": 162,
+  "count": 163,
+  "resurrected": [
+   163
+  ],
+  "missing": []
+ },
+ "after_upgrade": {
+  "status": "green",
+  "points": 163,
+  "expected_points": 162,
+  "count": 163,
+  "resurrected": [
+   163
+  ],
+  "missing": []
+ }
+}

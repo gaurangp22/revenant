@@ -1,0 +1,734 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx,booktabs,multirow,xcolor,placeins,array}
+\usepackage{algorithm,algpseudocode}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+\usepackage{cite}
+
+\graphicspath{{figures/}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\sys}{\textsc{Revenant}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\repo}{\url{https://github.com/gaurangp22/revenant}}
+\newcommand{\unk}{\textnormal{\textsc{Unknown}}}
+
+\lstdefinestyle{py}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=left,
+  numberstyle=\scriptsize\color{gray},
+  numbersep=6pt,
+  xleftmargin=1.6em,
+  frame=tb,
+  belowcaptionskip=4pt,
+  framerule=0.4pt,
+  showstringspaces=false,
+  commentstyle=\color{gray},
+  keywordstyle=\bfseries
+}
+
+\hypersetup{
+  pdfauthor={Gaurang Pant},
+  pdftitle={Revenant: Contract-Aware Stateful Testing of Vector Database Systems}
+}
+
+\title{Revenant: Contract-Aware Stateful Testing of Vector Database Systems}
+\author{Gaurang Pant}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An approximate nearest-neighbor (ANN) search can legitimately miss a close match, whereas returning a deleted document, a point excluded by a filter, or an inconsistent count violates exact database semantics. We study which correctness properties of vector database management systems (VDBMSs) can be checked exactly while indexes and storage segments reorganize under live mutations. \sys{} pairs a capability-aware stateful generator with a brute-force reference model and model-free history and algebraic metamorphic relations (MR1--MR7), separating approximation-dependent recall warnings from exact logical obligations conditioned on explicit per-engine semantic assumptions ($\Theta$).
+Across 23 historical Qdrant releases (1.10.1--1.20.3), \sys{} black-box reproduces three silent defects that were also identified and fixed upstream: permanently resurrected deletions after a cancelled optimization (D1, 1.10.1--1.19.0), live points dropped from exact filtered search (D2, 1.10.1--1.18.0), and ignored negation on indexed payload fields (D3, 1.15.0--1.19.2). On Qdrant~1.20.3, dedicated crash-restart and asynchronous/concurrent campaigns complete without violations, while two raw \code{MR5} index-transparency discrepancies on \code{Retrieve} remain unverified by automated replay because shrinking was disabled in those batch runs.
+A cross-engine study of Qdrant~1.20.3, ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1 exposes a four-way semantic divergence on duplicate batch identifiers, engine-specific null and zero-vector Cosine behaviors, and an intermittent native process crash in DuckDB's \code{vss} extension triggered by compacting an empty HNSW index twice (30--95\% of fresh processes across Linux, Windows, and releases 1.4.4--2.0.1).
+On a 20-fault regression benchmark (three seed sets per fault), the full tester flags 60/60 runs (59 discrepancies and one simulator \code{KeyError}) and stateful query checks without history replay flag 58/60 across the same 20/20 faults, while history replays account for 81--98\% of full-campaign wall-clock time. These results clarify where exact model checks and algebraic relations add value and motivate equal-budget evaluation on independently designed, held-out faults.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}\label{sec:intro}
+
+Vector database management systems (VDBMSs) store and retrieve dense embeddings paired with structured metadata (\emph{payloads}) for retrieval-augmented generation (RAG)~\cite{lewis2020rag}, semantic search, and multimodal retrieval~\cite{pan2024survey}. Because exact $k$-nearest-neighbor ($k$-NN) search scales as $O(nd)$, production engines accelerate queries using approximate nearest-neighbor (ANN) indexes such as HNSW~\cite{malkov2020hnsw}, DiskANN~\cite{subramanya2019diskann}, and IVF-PQ~\cite{johnson2021faiss}, increasingly coupling metadata filtering directly into graph traversal or columnar scan plans~\cite{gollapudi2023filtered,patel2024acorn}. Under these designs, a query can return without error while silently exposing a deleted document, stale metadata, a record excluded by an access-control filter, or a duplicate key.
+
+Empirical studies show that silent logic failures dominate VDBMS bug reports. Wang et~al.~\cite{wang2025roadmap} analyzed 321 defects across Milvus, Qdrant, Chroma, and Weaviate and found that 43.0\% caused incorrect behavior versus 23.1\% causing crashes or hangs. Xie et~al.~\cite{xie2025bugs} examined 1{,}671 bug-fix pull requests across 15 VDBMSs and likewise found that functional failures accounted for more than half of user-visible symptoms. Yet most existing testing tools focus either on recall/throughput benchmarks~\cite{aumuller2020annb,simhadri2022bigann,rashmiks2026eval} or on crash and boundary-value fuzzing~\cite{wang2026vdbfuzz}.
+
+Two technical obstacles make silent logic errors difficult to test systematically. First is the \emph{ANN oracle problem}~\cite{barr2015oracle,wang2025roadmap}: two valid ANN indexes can legitimately return different approximate top-$k$ sets, so naive differential comparison against brute force or across engines produces false alarms. Second is \emph{stateful reorganization across heterogeneous storage engines}: writes execute concurrently with tombstone vacuuming, segment or fragment compaction, HNSW/IVF rebuilds, secondary scalar index updates, and write-ahead log (WAL) flushes~\cite{qdrant_optimizer,lancedb_docs,duckdb_vss_docs}. Load-once read-only benchmarks rarely reach these transitions.
+
+\paragraph{Key insight.}
+An ANN index approximates \emph{which} qualifying near neighbors it selects and their order, whereas most remaining VDBMS obligations are exact. Deleted points must not reappear; every returned point must satisfy the query filter; primary-key retrievals, paginated scrolls, and exact counts must agree with logical state; returned similarity scores must match true vector distances (up to floating-point tolerance and full-precision rescoring); filter identities such as $P \land \neg P = \emptyset$ must hold regardless of scalar indexing; and acknowledged writes must survive compaction and restarts. Where vendor documentation leaves corner cases open---such as \code{null} updates, negation over missing fields, duplicate batch keys, or zero-norm Cosine vectors---recording those choices explicitly in a semantic parameter vector $\Theta$ separates legitimate dialect differences from implementation defects.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{Approximation-independent contract formulation (\cref{sec:formal}):} A parameterized transition system $\mathcal{M}_\Theta$ and valid ANN operator definition that isolate exact per-query checks (\code{O1}--\code{O9}, \code{E1}), inline filter rewrites (\code{MR3}), history/persistence relations (\code{MR1}, \code{MR2}, \code{MR4}, \code{MR5}, \code{MR7}), and model-free algebraic filter invariants (\code{MR6}), explicitly delineating formal assumptions, adapter boundaries, and current implementation gaps.
+  \item \textbf{\sys{}, an open-source stateful VDBMS tester (\cref{sec:approach}):} Capability-aware sequence generation, adapters for four architecturally distinct systems (Qdrant, ChromaDB, LanceDB, DuckDB-VSS), asynchronous/concurrent checks (\code{O10}--\code{O11}), hard-kill restart testing, and three-phase reproducibility-gated delta debugging.
+  \item \textbf{Longitudinal study across 23 Qdrant releases (\cref{sec:res:qdrant,sec:res:current}):} Black-box reproduction and fix-version bisection of three upstream-known silent defects (D1: cancelled-optimization deletion resurrection across 1.10.1--1.19.0; D2: exact filtered search drops across 1.10.1--1.18.0; D3: ignored indexed negation across 1.15.0--1.19.2), paired ablation on D1, and extended stress campaigns on Qdrant~1.20.3 (including transparent reporting of two unverified raw \code{MR5} discrepancies).
+  \item \textbf{Cross-vendor contract audit and stateful campaigns (\cref{sec:res:crossvendor}):} Systematic comparison of Qdrant~1.20.3, ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1 documenting four-way batch duplicate-ID incompatibility, operator-dependent null/negation semantics, zero-vector Cosine divergences, and a cross-platform native crash in DuckDB-VSS triggered by double compaction of an empty HNSW index.
+  \item \textbf{20-fault regression benchmark and overhead breakdown (\cref{sec:res:seeded,sec:res:cost}):} Fault-level paired comparisons across seven tester configurations, explicit separation of simulator \code{KeyError} exceptions from semantic discrepancies, and wall-clock measurements separating synchronous reference-model share (1.36--1.92\% at $n \approx 190$) from full-campaign metamorphic replay cost (81--98\%).
+\end{itemize}
+All code, raw result logs, and standalone reproducers are available online (\cref{sec:availability}).
+
+% =====================================================================
+\section{Background and Problem Setting}\label{sec:background}
+
+\subsection{Vector Database Data and Query Model}
+The fundamental record in a VDBMS is a point consisting of an identifier $i \in \mathcal{I}$, a dense vector $\vec{v} \in \mathbb{R}^d$, and structured metadata (\emph{payload}), stored inside collections or tables~\cite{pan2024survey}. Workloads combine filtered $k$-NN similarity search (under Dot product, Cosine similarity, or Euclidean distance) with exact metadata operations: filtered counts (\code{Count}), paginated scans (\code{Scroll}), and primary-key lookups (\code{Retrieve}). Exhaustive search runs in $O(nd)$, so engines rely on approximate indexes such as HNSW~\cite{malkov2020hnsw}, DiskANN~\cite{subramanya2019diskann}, or IVF-PQ~\cite{johnson2021faiss}. Because selective predicates can disconnect proximity graphs, modern systems integrate predicate awareness into graph construction or traversal, as in Filtered-DiskANN~\cite{gollapudi2023filtered}, ACORN~\cite{patel2024acorn}, and Qdrant's filterable HNSW payload edges~\cite{qdrant_indexing}.
+
+\subsection{Architectural Diversity of State Management}\label{sec:arch_diversity}
+Silent correctness bugs rarely surface on static read-only snapshots; they emerge where concurrent mutations interact with secondary scalar indexes, tombstone reclamation, and disk persistence. \Cref{tab:architectures} summarizes the four production engines evaluated in this study.
+
+\begin{table}[t]
+\centering
+\caption{Architectural comparison of the four production VDBMSs evaluated in this study.}\label{tab:architectures}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}l>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+Engine (Versions) & Lang. & Storage Layout & Vector Index & Scalar / Filter & Exact Mode \\
+\midrule
+\textbf{Qdrant} (1.10.1--1.20.3) & Rust & Multi-segment + WAL + CoW proxy & Filterable HNSW & Inverted, range, bool & Yes (\code{exact=true}) \\
+\textbf{ChromaDB} (1.5.9) & Rust/Py & SQLite metadata + WAL + HNSW & HNSWlib (ANN only) & SQLite inverted & No (ANN only) \\
+\textbf{LanceDB} (0.42.1) & Rust & Arrow/Lance columnar + MVCC & Flat / IVF-PQ / HNSW & BTree, Bitmap, LabelList & Yes (\code{bypass\_\allowbreak index}) \\
+\textbf{DuckDB-VSS} (2.0.1) & C++ & Columnar row-groups + WAL & \code{vss} HNSW ext. & ART scalar indexes & Yes (scan expr.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Segment-based with copy-on-write proxies (Qdrant).} Writes enter a WAL and mutable segment~\cite{qdrant_points,qdrant_optimizer}, while deletes leave tombstones. Background vacuum, merge, and indexing optimizers rewrite segments asynchronously while keeping active segments readable through proxy wrappers~\cite{qdrant_optimizer}. Concurrent mutations enter a copy-on-write segment and proxy deletion masks that must be reconciled upon segment installation or cancellation~\cite{qdrant_pr10364}.
+  \item \textbf{Dual-store SQLite + HNSW segment (ChromaDB).} Persistence is split between a SQLite metadata/WAL store and a persistent HNSWlib segment~\cite{chroma_docs}. Because ChromaDB exposes no exhaustive-search bypass, every \code{query()} traverses HNSWlib, providing a direct test of approximation-independent checks on an ANN-only engine.
+  \item \textbf{Columnar MVCC fragments with deletion vectors (LanceDB).} Immutable Apache Arrow/Lance fragments are versioned via an MVCC manifest~\cite{lancedb_docs}. Deletions write deletion-vector sidecars until explicit \code{optimize()} calls compact fragments, materialize tombstones, and prune versions alongside scalar BTree, Bitmap, and LabelList indexes.
+  \item \textbf{Analytical columnar engine with HNSW extension (DuckDB-VSS).} Built atop DuckDB's C++ analytical engine~\cite{raasveldt2019duckdb}, the \code{vss} extension~\cite{duckdb_vss_docs} maintains HNSW graphs alongside columnar row-groups, reclaiming tombstones via \code{PRAGMA hnsw\_compact\_index} and persisting graphs across \code{CHECKPOINT} and reopen cycles when experimental persistence is enabled.
+\end{itemize}
+
+\subsection{Motivating Examples}\label{sec:motivating}
+
+\begin{lstlisting}[style=py,float=t,caption={Minimized six-operation reproducer discovered on Qdrant~1.19.0 (abridged; the standalone script also configures the optimizer stress profile and checks exact expected answers).},label={lst:repro}]
+client.upsert("c", points=[...163 points...], wait=True)
+client.count("c", count_filter=...)        # any query
+client.delete("c", points_selector=PointIdsList(points=[163]), wait=True)
+client.update_collection("c", hnsw_config=HnswConfigDiff(m=4))
+client.upsert("c", points=[PointStruct(id=58, ...)], wait=True)
+client.scroll("c", limit=64)               # returns deleted point 163!
+\end{lstlisting}
+
+\paragraph{Example 1: Permanent deletion resurrection under cancelled optimization.}
+On Qdrant~1.19.0, \sys{} reduced a 60-operation failing sequence to the six API calls in \cref{lst:repro} (reproducing in 3/3 replays). Under the optimizer stress profile, the initial 163-point upsert starts background HNSW indexing. Deleting point~163 writes a tombstone onto the active proxy segment, and updating the HNSW degree $m$ cancels the unfinished optimization. Unwrapping the proxy without replaying its deletion mask onto the underlying segment causes deleted point~163 to reappear in scrolls and searches, persisting across quiescence, restarts, and upgrades to fixed releases---all without raising any exception.
+
+\paragraph{Example 2: Four-way semantic divergence on one batch upsert.}
+Even without background optimizers, engines disagree sharply on basic write semantics. Probing the two-point batch \code{upsert([(id=1, "first"), (id=1, "second")])} across our four engines (\cref{sec:res:crossvendor}) yields four distinct outcomes: Qdrant keeps \code{"second"} (last-write-wins); DuckDB's \code{INSERT OR REPLACE} keeps \code{"first"} (first-write-wins); ChromaDB raises \code{DuplicateIDError}; and LanceDB's \code{merge\_insert("id")} stores both rows sharing key \code{id=1}. Similarly, querying a zero vector $[0,0,0,0]$ under Cosine similarity yields similarity $0.0$ in Qdrant, distance $1.0$ in ChromaDB, \code{NaN} in DuckDB-VSS, and omission from search results in LanceDB. Any oracle that hardcodes one engine's choices will misclassify conforming engines as buggy.
+
+% =====================================================================
+\section{Related Work}\label{sec:related}
+
+\Cref{tab:related} situates \sys{} alongside testing frameworks across vector, relational, graph, and transactional databases.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of \sys{} with related database and VDBMS testing approaches.}\label{tab:related}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}l>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{1.35cm}ll@{}}
+\toprule
+Approach & Domain & Target & Oracle Type & Reorg. & Async / Crash & Multi & Min. \\
+\midrule
+ANN / Big-ANN~\cite{aumuller2020annb,simhadri2024bigann} & VDBMS & Perf./Rec. & Exact $k$-NN & Stream & No & Yes & No \\
+VDBFuzz~\cite{wang2026vdbfuzz} & VDBMS & Crashes & Crash / san. & Limited & No & Yes & No \\
+MeTMaP~\cite{wang2024metmap} & RAG/LLM & Semantics & Embed.\ MR & No & No & N/A & No \\
+Qdrant Model Test~\cite{qdrant_pr9072} & Qdrant & Logic & In-proc.\ model & Yes & Restart & No & Part. \\
+SQLancer / DQP / EET~\cite{rigger2020tlp,ba2024dqp,jiang2024eet} & RDBMS & Logic & TLP / Plans / EET & No & No & Yes & Yes \\
+Gamera / GraphGenie / GSPO~\cite{zhuang2023graph,jiang2024graph,liu2024gspo} & Graph & Logic/Pers. & Graph MR / Pers. & Partial & No & Yes & No \\
+Elle~\cite{kingsbury2020elle} & Transact. & Isolation & Cycle detect. & Yes & Jepsen & Yes & No \\
+\textbf{\sys{} (This work)} & \textbf{VDBMS} & \textbf{Silent / Spec} & \textbf{Exact + MR1--7} & \textbf{Yes} & \textbf{O10--11} & \textbf{Yes (4)} & \textbf{ddmin} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Vector database architectures, benchmarks, and testing.}
+Production VDBMSs such as Milvus~\cite{wang2021milvus}, Manu~\cite{guo2022manu}, Qdrant, ChromaDB, LanceDB, and DuckDB-VSS combine ANN structures with metadata filtering and mutable storage; streaming graph update systems such as FreshDiskANN~\cite{singh2021freshdiskann} specifically address concurrent insertions, deletions, and background consolidation. Standard benchmarks---ANN-Benchmarks~\cite{aumuller2020annb}, Big-ANN-Benchmarks~\cite{simhadri2022bigann,simhadri2024bigann} (whose NeurIPS'23 edition added filtered and streaming tracks), and recent comparative evaluations~\cite{rashmiks2026eval}---measure recall and throughput rather than exact logical contract conformance. Empirical defect studies by Wang et~al.~\cite{wang2025roadmap} and Xie et~al.~\cite{xie2025bugs} established silent logic errors and the ANN oracle problem as primary challenges. VDBFuzz~\cite{wang2026vdbfuzz} targets crashes and runtime exceptions through boundary-value fuzzing, while MeTMaP~\cite{wang2024metmap} applies embedding-level metamorphic relations to RAG text perturbations. Independently of our work, Qdrant's maintainers developed an in-process white-box collection model tester (merged in PR~\#9072 on 12~June 2026~\cite{qdrant_pr9072}, including mid-run clean restarts via \code{--restart-probability}); in fact, Qdrant's internal model-based soak and nightly model tests discovered all three historical Qdrant bugs we study (PR~\#9116 merged 22~May 2026~\cite{qdrant_pr9116}, PR~\#10364 merged 31~August 2026~\cite{qdrant_pr10364}, and issue~\#11056 fixed by PR~\#11075~\cite{qdrant_pr11075}). \sys{} complements internal white-box testing by operating black-box across 23 unmodified Qdrant releases and four heterogeneous engines.
+
+\paragraph{Logic-bug testing of relational and graph DBMSs.}
+Automated relational DBMS testing advanced through oracle constructions including Pivoted Query Synthesis (PQS)~\cite{rigger2020pqs}, Non-Optimizing Reference Engine Construction (NoREC)~\cite{rigger2020norec}, Ternary Logic Partitioning (TLP)~\cite{rigger2020tlp}, Query Plan Guidance (QPG)~\cite{ba2023qpg}, Cardinality Estimation Restriction Testing (CERT)~\cite{ba2024cert}, Differential Query Plans (DQP)~\cite{ba2024dqp}, Equivalent Expression Transformation (EET)~\cite{jiang2024eet}, and dialect-agnostic SQLancer++~\cite{zhong2025sqlancerpp} (surveyed in~\cite{alvaro2023queue}). Analogous ideas reached graph databases via Gamera's graph-aware metamorphic relations~\cite{zhuang2023graph}, GraphGenie's injective/surjective query transformations~\cite{jiang2024graph}, and GraspDB's Graph-State Persistence Oracle (GSPO)~\cite{liu2024gspo}. \sys{} adapts query partitioning into two-valued TLP-V (\code{MR6}), differential plan comparison into index transparency (\code{MR5}, parallel to DQP), equivalent expression rewrites into inline \code{MR3} (parallel to EET), and state persistence into \code{MR4}/\code{MR7}, while isolating ANN ranking approximation and driving concurrent background reorganization.
+
+\paragraph{Metamorphic, stateful, and crash-consistency testing.}
+Metamorphic testing~\cite{chen2018mt,segura2016survey} bypasses missing exact ground truth~\cite{barr2015oracle}. Rather than perturbing vectors---which is fragile under ANN ranking changes~\cite{wang2025roadmap}---\sys{} defines metamorphic relations over \emph{operation histories} and \emph{Boolean filter algebra}. Our precondition-guarded generator and three-phase delta debugger draw on QuickCheck-style state-machine testing~\cite{claessen2000quickcheck,hughes2016experiences}, delta debugging~\cite{zeller2002dd}, and C-Reduce~\cite{regehr2012creduce}; executable API contracts have similarly been combined with model checking in IcePick~\cite{ribeiro2026icepick}. Our asynchronous checks (\code{O10}, \code{O11}) and hard-kill restart tests relate to linearizability~\cite{herlihy1990linearizability}, black-box isolation checking (Elle~\cite{kingsbury2020elle}), and database/filesystem crash-consistency testing~\cite{zheng2014torturing,pillai2014alice}.
+
+% =====================================================================
+\section{Contract Model and Soundness}\label{sec:formal}
+
+To check VDBMS correctness without flagging legitimate ANN approximation differences, we formalize a parameterized logical reference model and define the class of valid ANN approximation operators.
+
+\subsection{Parameterized Stateful VDBMS Semantics}\label{sec:formal_model}
+
+Let $\mathcal{I} \subseteq \mathbb{Z}_{\ge 0}$ be the universe of point identifiers, $\mathbb{R}^d$ be the $d$-dimensional vector space equipped with a scoring function $\sigma : \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}$ (Dot product, Cosine similarity, or Euclidean distance), and $\mathcal{P} = \mathcal{K} \rightharpoonup \mathcal{V}$ be the space of flat partial maps from payload keys $\mathcal{K}$ to typed values $\mathcal{V}$ (strings, integers, IEEE-754 floats, Booleans, string arrays, and an explicit \code{null} sentinel $\bot_{\mathrm{null}}$).
+
+\begin{definition}[Logical Collection State]\label{def:state}
+A logical collection state is a finite partial map $S : \mathcal{I} \rightharpoonup \mathbb{R}^d \times \mathcal{P}$ with live identifier domain $\mathrm{dom}(S) \subseteq \mathcal{I}$. For $i \in \mathrm{dom}(S)$, we denote its stored vector and payload by $\vec{v}_S(i) \in \mathbb{R}^d$ and $p_S(i) \in \mathcal{P}$.
+\end{definition}
+
+\Cref{def:state} assumes at most one record per identifier; native multi-row behaviors such as repeated merge keys (\cref{sec:res:crossvendor}) fall outside this single-record model and are audited separately. For Cosine similarity, $\sigma(\vec{v}, \vec{q}) = \frac{\vec{v}^\top \vec{q}}{\|\vec{v}\|_2 \|\vec{q}\|_2}$ is defined for nonzero vectors $\|\vec{v}\|_2, \|\vec{q}\|_2 > 0$; zero-norm vectors require an engine-specific convention and are excluded from the Cosine score equations below.
+
+\begin{definition}[Semantic Parameter Vector $\Theta$]\label{def:theta}
+A semantic specification vector $\Theta = (\theta_{\mathrm{null}}, \theta_{\mathrm{3vl}}, \theta_{\mathrm{dup}}, \theta_{\mathrm{exact}})$ captures four axes where VDBMS specifications vary:
+\begin{enumerate}
+  \item $\theta_{\mathrm{null}} \in \{\mathrm{store}, \mathrm{delete}, \mathrm{strip}\}$ specifies how partial payload updates treat \code{null} values (store $\bot_{\mathrm{null}}$, delete the key as in JSON merge-patch, or strip keys on all write paths);
+  \item $\theta_{\mathrm{3vl}} \in \{\mathrm{2vl}, \mathrm{3vl}\}$ selects uniform two-valued negation (missing fields satisfy $\neg P$) versus SQL three-valued negation (missing/\code{NULL} yields $\unk$);
+  \item $\theta_{\mathrm{dup}} \in \{\mathrm{last}, \mathrm{first}, \mathrm{error}\}$ defines how a single batch upsert handles repeated identifiers;
+  \item $\theta_{\mathrm{exact}} \in \{\mathrm{true}, \mathrm{false}\}$ records whether the engine exposes a documented exhaustive-search mode.
+\end{enumerate}
+\end{definition}
+
+\begin{remark}[Formal specification vs.\ current implementation and operator-dependent dialects]\label{rem:theta_gap}
+\Cref{def:theta} defines the conceptual contract axes. In our current Python prototype (\code{revenant/\allowbreak reference.py} and \code{revenant/\allowbreak filters.py}), \code{ReferenceModel} directly parameterizes two runtime controls: $\theta_{\mathrm{null}} \in \{\mathrm{store}, \mathrm{delete}\}$ (via \code{set\_\allowbreak payload\_\allowbreak null\_\allowbreak deletes}) and $\theta_{\mathrm{exact}}$ (via \code{supports\_\allowbreak exact\_\allowbreak search}), while hardcoding two-valued filter evaluation and last-write-wins batch upserts. For non-Qdrant engines, the adapters bridge the remaining axes by deduplicating batches client-side (ChromaDB, LanceDB), issuing single-row replaces (DuckDB-VSS), and wrapping SQL negations in \code{COALESCE(\ldots, false)} (LanceDB, DuckDB-VSS). Furthermore, empirical probing revealed that a binary $\theta_{\mathrm{3vl}}$ cannot capture \emph{operator-dependent} engines: on ChromaDB~1.5.9, \code{\$ne}/\code{\$nin} include missing keys (2VL) whereas range operators (\code{\$lt}/\code{\$lte}/\code{\$gt}/\code{\$gte}) exclude missing keys (3VL). Rewriting \code{must\_\allowbreak not[Range("price", gte=4.0)]} to \code{\{"price": \{"\$lt": 4.0\}\}} therefore causes a reproducible false positive on \code{O4\_\allowbreak count} after \code{DeletePayload("price")} on conforming ChromaDB. Extending $\Theta$ to per-operator null rules and implementing full 3VL evaluation directly in \code{ReferenceModel} is an immediate engineering next step (\cref{sec:discussion}).
+\end{remark}
+
+\begin{definition}[Stateful VDBMS Transition System]\label{def:ts}
+Given $\Theta$, the reference system is a deterministic transition system $\mathcal{M}_\Theta = (\mathcal{S}, \mathcal{O}_W, \mathcal{O}_Q, \mathrm{pre}, \delta_\Theta, \omega_\Theta)$, where:
+\begin{itemize}
+  \item $\mathcal{O}_W$ contains write and lifecycle operations (\code{Upsert}, \code{UpdateVector}, \code{SetPayload}, \code{SetPayloadByFilter}, \code{OverwritePayload}, \code{DeletePayload}, \code{Delete}, \code{DeleteByFilter}, \code{CreateIndex}, \code{Rebuild}/\code{Optimize}, and \code{Restart});
+  \item $\mathcal{O}_Q$ contains read operations (\code{Search}$(\vec{q}, F, k, \mathit{exact})$, \code{Count}$(F)$, \code{Scroll}$(F)$, and \code{Retrieve}$(I)$);
+  \item $\mathrm{pre} : \mathcal{S} \times (\mathcal{O}_W \cup \mathcal{O}_Q) \to \{\mathrm{true}, \mathrm{false}\}$ guards operational validity (e.g., point-ID updates target $i \in \mathrm{dom}(S)$);
+  \item $\delta_\Theta : \mathcal{S} \times \mathcal{O}_W \to \mathcal{S}$ applies logical state transitions, with lifecycle operations (\code{CreateIndex}, \code{Rebuild}, \code{Restart}) acting as identities $\delta_\Theta(S, o_{\mathrm{life}}) = S$;
+  \item $\omega_\Theta : \mathcal{S} \times \mathcal{O}_Q \to \mathcal{Y}$ computes exact brute-force query answers.
+\end{itemize}
+\end{definition}
+
+Let $L_\Theta(S, F) = \{ i \in \mathrm{dom}(S) \mid \mathrm{eval}_\Theta(F, i, p_S(i)) = \mathrm{true} \}$ denote the exact qualifying set for filter AST $F$ in state $S$, and let $s_S(i, \vec{q}) = \sigma(\vec{v}_S(i), \vec{q})$ be the true score (normalizing both stored and query vectors to unit length for Cosine when nonzero).
+
+\subsection{Valid ANN Operators and Approximation Independence}\label{sec:approx_indep}
+
+\begin{definition}[Valid ANN Approximation Operator]\label{def:ann}
+An operator $\mathcal{A}_k(S, \vec{q}, F) \to [(i_1, s_1, p_1), \dots, (i_r, s_r, p_r)]$ is a \emph{valid ANN operator} (up to IEEE-754 float32 tolerance $\varepsilon(a,b) = 10^{-3} + 10^{-4}\max(|a|,|b|)$, assuming full-precision vector rescoring rather than raw quantized distance output) if and only if:
+\begin{enumerate}
+  \item \emph{Live membership:} $\forall j,\; i_j \in \mathrm{dom}(S)$;
+  \item \emph{Filter soundness:} $\forall j,\; i_j \in L_\Theta(S, F)$;
+  \item \emph{Score fidelity:} $\forall j,\; |s_j - s_S(i_j, \vec{q})| \le \varepsilon(s_j, s_S(i_j, \vec{q}))$;
+  \item \emph{Payload fidelity:} $\forall j,\; p_j = p_S(i_j)$;
+  \item \emph{Monotone ordering and uniqueness:} $i_a \ne i_b$ for $a \ne b$, $r \le k$, and scores are monotonically ordered (descending for Dot/Cosine, ascending for Euclid) within $\varepsilon$.
+\end{enumerate}
+Crucially, $\mathcal{A}_k$ need \emph{not} return the globally optimal top-$k$ subset of $L_\Theta(S, F)$ nor achieve $r = \min(k, |L_\Theta(S,F)|)$ when selective filters disconnect graph traversal.
+\end{definition}
+
+This boundary partitions test obligations into four classes:
+\begin{itemize}
+  \item \textbf{Exact Logical Contracts ($\Phi_E$):} Predicates holding identically for every valid $\mathcal{A}_k$: per-query oracles \code{O1}--\code{O4}, \code{O6}--\code{O9}, \code{E1}, exact-mode top-$k$ oracle \code{O5} (guarded by $\theta_{\mathrm{exact}} \land \mathit{exact}$), inline filter rewrites (\code{MR3}), and sequence-level metamorphic and algebraic relations (\code{MR1}, \code{MR2}, \code{MR4}--\code{MR7}).
+  \item \textbf{Temporal / Convergence Contracts ($\Phi_T$):} Checks on asynchronous/concurrent traces verifying no out-of-thin-air IDs or torn payloads during in-flight reads (\code{O11}) and post-quiescence convergence to $S_{\mathrm{final}}$ (\code{O10}), assuming writes to the same identifier take effect in submission order.
+  \item \textbf{Approximate Contracts ($\Phi_A$):} Recall@$k$ (\code{A1}) and short-result cardinality (\code{A2}) on approximate search, logged solely as warnings and never counted as bugs.
+  \item \textbf{Under-Specified Contracts ($\Phi_U$):} Behaviors where vendor prose fails to determine an axis of $\Theta$ or differs across write paths.
+\end{itemize}
+
+\begin{theorem}[Soundness of Exact Oracles Modulo $\Theta$ and Adapter Preconditions]\label{thm:soundness}
+Let $\mathcal{E}$ be a VDBMS implementation conforming to its documented contract catalog under semantic vector $\Theta$, executing synchronous writes atomically and durably, whose approximate search implements a valid ANN operator $\mathcal{A}_k$ (\cref{def:ann}) and whose adapter translation preserves $\mathrm{eval}_\Theta$. For every finite valid operation trace $\tau = o_1, \dots, o_n$ satisfying $\mathrm{pre}$:
+\begin{enumerate}
+  \item \emph{Per-query exact oracles:} No oracle in $\{\mathrm{O1}\text{--}\mathrm{O9}, \mathrm{E1}\}$ raises a violation on $\mathcal{E}(\tau)$ (with \code{O5} guarded by $\theta_{\mathrm{exact}} \land \mathit{exact}$).
+  \item \emph{Inline filter rewrites (\code{MR3}):} For any exact read $o \in \{\mathrm{Count}, \mathrm{Scroll}, \text{exact }\mathrm{Search}\}$ and any rewrite rule $F \mapsto F'$ that preserves $\mathrm{eval}_\Theta$ (under two-valued semantics for Boolean laws and scalar-valued numeric keys for \code{range\_split}), $o(F)$ and $o(F')$ produce identical answers up to tie order and $\varepsilon$.
+  \item \emph{History and persistence relations:} No sequence-level relation in $\{\mathrm{MR1}, \mathrm{MR2}, \mathrm{MR4}, \mathrm{MR5}, \mathrm{MR7}\}$ raises a violation when probed exclusively with exact queries (\code{Count}, \code{Scroll}, \code{Retrieve}, and exact \code{Search} when $\theta_{\mathrm{exact}} = \mathrm{true}$), assuming \code{CreateIndex}, \code{Rebuild}, and \code{Restart}/reopen preserve logical state $S$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+By induction on prefix length $t \le n$, synchronous writes maintain physical-to-logical equivalence $\mathrm{abs}(\mathcal{E}(\tau_{1..t})) = S_t = \delta_\Theta(S_{t-1}, o_t)$, with lifecycle operations preserving $S_{t-1}$.
+(1)~For exact reads, conformance requires returning $\omega_\Theta(S_{t-1}, o_t)$ up to tie order and score tolerance $\varepsilon$, satisfying \code{O1}--\code{O9} and \code{E1}. For approximate \code{Search}, \cref{def:ann}'s five axioms directly discharge \code{O1}, \code{O2}, \code{O6}, \code{O7}, and \code{O9} without invoking \code{O5}, and valid calls do not raise unexpected errors (\code{E1}).
+(2)~Because $F \mapsto F'$ preserves $\mathrm{eval}_\Theta(F, i, p) = \mathrm{eval}_\Theta(F', i, p)$ for every point $i$ under the stated schema and two-valued preconditions (note that \code{range\_split}, rewriting $a \le k \le b$ into $(k \ge a) \land (k \le b)$, requires scalar numeric keys because existential array matching allows $[1,10]$ to satisfy both halves while failing $[3,7]$), $L_\Theta(S, F) = L_\Theta(S, F')$, so exact read answers coincide.
+(3)~Each history transform $T(\tau_W)$ (\code{MR1}: duplicating idempotent writes; \code{MR2}: swapping adjacent writes on disjoint IDs; \code{MR4}: fresh bulk load of the observed state; \code{MR5}: pre-creating scalar indexes) satisfies $\delta^*_\Theta(S_0, T(\tau_W)) = \delta^*_\Theta(S_0, \tau_W)$, and durable reopen (\code{MR7}) preserves $S$; hence exact probes must return identical results.
+\end{proof}
+
+\Cref{thm:soundness} makes the soundness assumptions explicit rather than proving a deep property of any engine: a violation witnesses an implementation defect, an undeclared semantic choice in $\Theta$, an adapter translation bug (as in \cref{rem:theta_gap}), or a violation of synchronous quiescence (e.g., asynchronous \code{update\_collection} overlapping subsequent probes). Temporal checks $\Phi_T$ fall outside \cref{thm:soundness}. In \code{revenant/\allowbreak oracles.py}, \code{O9\_\allowbreak ordering} enforces monotonicity within the full tolerance $\varepsilon$ of \cref{def:ann}, rejects non-finite (\code{NaN}/\code{Inf}) scores and duplicate identifiers, and asserts $r \le k$.
+
+\subsection{Model-Free Algebraic Filter Laws (MR6)}\label{sec:formal_mr6}
+
+Random filter trees rarely generate contradictory clause pairs such as $P \land \neg P$ promptly. To expose index-driven query-planner shortcuts without a reference collection, \code{MR6\_algebraic\_laws} adapts Ternary Logic Partitioning~\cite{rigger2020tlp} to two-valued vector-database filters (TLP-V) alongside contradiction absorption and range monotonicity.
+
+\begin{theorem}[Model-Free Algebraic Filter Invariants]\label{thm:algebraic}
+For any collection state $S$ evaluated on an atomic snapshot, base filter $F$, atomic predicate $P$ using outer negation, numeric scalar key $k$, and threshold $b \in \mathbb{R}$:
+\begin{enumerate}
+  \item \emph{Contradiction absorption:} Under both $\theta_{\mathrm{3vl}} = \mathrm{2vl}$ and $\theta_{\mathrm{3vl}} = \mathrm{3vl}$, $L_\Theta(S, P \land \neg P) = \emptyset$ and $\omega_\Theta(S, \mathrm{Count}(P \land \neg P)) = 0$ (likewise for $\mathrm{should}[P] \land \neg P$).
+  \item \emph{Two-valued query partitioning (TLP-V):} Under $\theta_{\mathrm{3vl}} = \mathrm{2vl}$,
+        \[
+          L_\Theta(S, F) = L_\Theta(S, F \land P) \;\sqcup\; L_\Theta(S, F \land \neg P),
+        \]
+        yielding $\mathrm{Count}(F) = \mathrm{Count}(F \land P) + \mathrm{Count}(F \land \neg P)$. Under $\theta_{\mathrm{3vl}} = \mathrm{3vl}$, equality fails for comparison predicates $P$ over a key $k'$ whenever any point $i \in L_\Theta(S, F)$ has $k' \notin \mathrm{dom}(p_S(i))$ or $p_S(i)[k'] = \bot_{\mathrm{null}}$ (whereas inherently two-valued predicates such as \code{IsNull}, \code{IsEmpty}, and \code{HasId} still partition $L_\Theta(S,F)$).
+  \item \emph{Order monotonicity:} Under both $\mathrm{2vl}$ and $\mathrm{3vl}$, $L_\Theta(S, k > b) \subseteq L_\Theta(S, k \ge b)$ and $L_\Theta(S, k < b) \subseteq L_\Theta(S, k \le b)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1)~In both two-valued Boolean logic and Kleene three-valued logic, $x \land \neg x \ne \mathrm{true}$ for all $x \in \{\mathrm{true}, \mathrm{false}, \unk\}$, so no point satisfies $P \land \neg P$ (and $\mathrm{should}[P] \equiv P$).
+(2)~Under $\mathrm{2vl}$, $\mathrm{eval}_{\mathrm{2vl}}(P, i, p_S(i)) \in \{\mathrm{true}, \mathrm{false}\}$ is total, so every $i \in L_{\mathrm{2vl}}(S, F)$ falls into exactly one side of the disjoint union. Under $\mathrm{3vl}$, a comparison predicate on a missing or \code{NULL} key evaluates to $\unk$, so both $P$ and $\neg P$ evaluate to $\unk$ and the point appears in neither partition.
+(3)~For every numeric value $v \in \mathbb{R}$, $v > b \implies v \ge b$ and $v < b \implies v \le b$; missing or non-numeric values fail (or yield $\unk$) on both sides, preserving set inclusion.
+\end{proof}
+
+Our \code{MR6} implementation executes all three parts of \cref{thm:algebraic}, checking contradiction absorption, two-valued TLP-V partitioning (when $\theta_{\mathrm{3vl}} = \mathrm{2vl}$), and both strict-versus-closed range monotonicities ($k > b \subseteq k \ge b$ and $k < b \subseteq k \le b$).
+
+% =====================================================================
+\section{The \sys{} Methodology}\label{sec:approach}
+
+\Cref{fig:overview} shows how \sys{} turns engine contracts and capabilities into stateful test campaigns. A precondition-guarded generator produces valid sequences of mutations, lifecycle transitions, and filtered queries. The executor runs each operation in lock-step on the system under test (SUT) and the brute-force reference model $\mathcal{M}_\Theta$, evaluating per-query exact oracles (\code{O1}--\code{O9}, \code{E1}) and inline filter rewrites (\code{MR3}). After each sequence, sequence-level metamorphic and algebraic relations (\code{MR1}, \code{MR2}, \code{MR4}--\code{MR7}) compare fresh replays and algebraic probes. Optional asynchronous and concurrent drivers check \code{O10} and \code{O11}, and optional delta debugging shrinks failing traces.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_architecture}
+\caption{Architecture of \sys{}: capability-aware stateful generation, lock-step exact per-query oracles over $\mathcal{M}_\Theta$, model-free metamorphic and algebraic relations (\code{MR1}--\code{MR7}), asynchronous/approximate monitors (\code{O10}--\code{O11}, \code{A1}--\code{A2}), and three-phase delta debugging across four VDBMS adapters.}\label{fig:overview}
+\end{figure}
+
+\subsection{Capability-Aware Operation Language and Generation}\label{sec:gen}
+
+The operation language comprises eleven write and lifecycle operations (\code{Upsert}, \code{Update\allowbreak Vector}, \code{SetPayload}, \code{SetPayload\allowbreak ByFilter}, \code{Overwrite\allowbreak Payload}, \code{Delete\allowbreak Payload}, \code{Delete}, \code{Delete\allowbreak ByFilter}, \code{Create\allowbreak Index}, \code{Rebuild}, \code{Restart}) and four read operations (\code{Search}, \code{Count}, \code{Scroll}, \code{Retrieve}). Payloads use up to six typed fields: a keyword (\code{dept}), keyword array (\code{tags}), integer (\code{level}), float (\code{price} on a binary-exact $0.5$ grid), Boolean (\code{flag}), and nullable keyword (\code{note}).
+
+Each adapter declares a capability tuple $(\theta_{\mathrm{exact}}, \mathit{arrays}, \mathit{nulls}, \mathit{persist})$, selecting one of three schema projections: \emph{full} (Qdrant JSON documents with arrays and explicit \code{null}), \emph{columnar} (LanceDB and DuckDB-VSS tables where missing keys and SQL \code{NULL} coincide), or \emph{scalar} (ChromaDB flat scalar metadata without \code{HasId}/\code{IsNull} predicates). As shown in \cref{alg:gen}, the generator maintains its own shadow $\mathcal{M}_\Theta$ to guarantee valid preconditions, favors live identifiers for updates, recycles deleted IDs from a bounded pool to expose resurrection, perturbs stored vectors in 60\% of queries, duplicates 10\% of inserted vectors to create near-ties, and pairs 35\% of filtered queries with inline \code{MR3} equivalent rewrites.
+
+\begin{algorithm}[t]
+\caption{Capability-Aware Stateful Sequence Generation}\label{alg:gen}
+\small
+\begin{algorithmic}[1]
+\Require Seed $s$, length $L$, dimension $d$, metric $\sigma$, pool size $P$, weights $W$, capabilities $\mathit{cap}$
+\Ensure Valid operation sequence $\tau = [o_1, \dots, o_L]$ (up to $L{+}1$ when an inline \code{MR3} rewrite lands at step $L$)
+\State $\mathcal{M} \gets \textsc{InitModel}(d, \sigma)$; $\tau \gets []$; $\mathit{rng} \gets \textsc{PRNG}(s)$
+\State $o_0 \gets \textsc{SampleInitialBatch}(\mathit{rng}, P, \mathit{cap})$; $\mathcal{M}.\textsc{Apply}(o_0)$; $\tau.\textsc{Append}(o_0)$
+\While{$|\tau| < L$}
+  \State $k \gets \textsc{WeightedChoice}(\mathit{rng}, W)$; $\mathit{live} \gets \mathrm{dom}(\mathcal{M})$
+  \State $o \gets \textsc{SynthesizeOp}(k, \mathcal{M}, \mathit{live}, P, \mathit{cap}, \mathit{rng})$
+  \If{$o = \bot \lor \neg \mathcal{M}.\textsc{Pre}(o)$} \textbf{continue} \EndIf
+  \If{$o \in \mathcal{O}_W$} $\mathcal{M}.\textsc{Apply}(o)$ \EndIf
+  \State $\tau.\textsc{Append}(o)$
+  \If{$o \in \{\mathrm{Search},\mathrm{Count},\mathrm{Scroll}\} \land o.\mathit{flt} \ne \bot \land \mathit{rng}() < 0.35$}
+    \State $(r, F') \gets \textsc{PickEquivRewrite}(o.\mathit{flt}, \mathit{cap}, \mathit{rng})$
+    \State $\tau.\textsc{Append}(\textsc{WithFilter}(o, F', \mathit{tag}=r))$ \Comment{Inline \code{MR3}}
+  \EndIf
+\EndWhile
+\State \Return $\tau$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Oracles, Metamorphic Relations, and Lifecycle Drivers}\label{sec:oracles_impl}
+
+\Cref{tab:oracles} lists all 21 checks in \sys{}. When driving an ANN-only engine ($\theta_{\mathrm{exact}} = \mathrm{false}$, ChromaDB), the executor disables \code{O5} and Search-\code{MR3} while keeping \code{O1}--\code{O4}, \code{O6}--\code{O9}, \code{E1}, and sequence-level MRs active. Sequence-level relations \code{MR1}, \code{MR2}, \code{MR4}, \code{MR5}, and \code{MR7} compare snapshots of 23 exact probes across transformed histories; note that \code{MR7} runs only on adapters that declare \code{supports\_persistence} and expose \code{reopen()} (ChromaDB, LanceDB, and DuckDB-VSS; it is inactive on Qdrant and on the fault simulator, where Qdrant persistence is exercised via mid-sequence \code{Restart} operations instead).
+
+\begin{table}[t]
+\centering
+\caption{Complete oracle and metamorphic relation suite in \sys{}. Only \code{A1} and \code{A2} depend on ANN approximation and are logged strictly as warnings.}\label{tab:oracles}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+ID & Class & Contract property checked \\
+\midrule
+O1 & Exact & No phantom (deleted or never-inserted) identifier returned \\
+O2 & Exact & Every returned point satisfies the query filter \\
+O3 & Exact & \code{Scroll} and \code{Retrieve} omit no qualifying live point \\
+O4 & Exact & \code{Count} matches exact cardinality $|L_\Theta(S, F)|$ \\
+O5 & Exact & Exact-mode top-$k$ matches brute-force sorted scores ($\theta_{\mathrm{exact}} \land \mathit{exact}$) \\
+O6 & Exact & Every returned score matches true $\sigma(\vec{v}_S(i), \vec{q})$ within $\varepsilon$ \\
+O7 / O8 & Exact & Returned payload / vector equals latest write \\
+O9 & Exact & Search results monotonically ordered, non-finite-free, unique IDs, and $r \le k$ \\
+E1 & Exact & Valid operation raises no unexpected exception \\
+\midrule
+MR1 & Exact & Repeating every write leaves exact 23-probe snapshot unchanged \\
+MR2 & Exact & Swapping adjacent disjoint-ID writes leaves exact probes unchanged \\
+MR3 & Exact & Equivalent filter rewrite (8 rules) gives identical exact answers \\
+MR4 & Exact & Mutated collection agrees with a fresh load of its own observed points \\
+MR5 & Exact & Pre-creating scalar/payload indexes preserves exact probe answers \\
+MR6 & Exact & Contradiction $= 0$, TLP-V partitioning (2VL), range monotonicity ($> \subseteq \ge$, $< \subseteq \le$) \\
+MR7 & Exact & Closing and reopening persistent storage preserves exact probes (where \code{reopen()} is exposed) \\
+\midrule
+O10 & Temporal & Post-quiescence probes after \code{wait=false} writes match $S_{\mathrm{final}}$ \\
+O11 & Temporal & Concurrent in-flight reads observe no phantom IDs or torn payloads outside $\mathcal{H}(i)$ \\
+\midrule
+A1 / A2 & Approx & ANN recall@$k < 0.5$ or short result list (warnings only) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Background reorganization and high-dimensional stress.}
+Default Qdrant thresholds defer compaction until thousands of points accumulate. For Qdrant server campaigns, \sys{} configures a \emph{stress profile} (\code{deleted\_\allowbreak threshold=0.05}, \code{vacuum\_\allowbreak min\_\allowbreak vector\_\allowbreak number=100}, \code{default\_\allowbreak segment\_\allowbreak number=2}, \code{indexing\_\allowbreak threshold=1\,KB}, \code{flush\_\allowbreak interval\_\allowbreak sec=1}, HNSW $m{=}8$, minimum \code{full\_\allowbreak scan\_\allowbreak threshold=10\,KB}) seeded with 150--250 points from a 400-ID pool. Because 200 eight-dimensional float32 vectors occupy only 6.4\,KB (below Qdrant's 10\,KB minimum full-scan threshold), our high-dimensional campaign uses 450--550 initial vectors at $d{=}128$ (225--275\,KiB raw vectors) to trigger HNSW graph indexing.
+
+\paragraph{Asynchronous writes and concurrent readers (\code{O10}, \code{O11}).}
+For non-blocking write campaigns (\code{wait=false}), we first compute the sequential final reference state $S_{\mathrm{final}}$ and record the set of all historical payloads $\mathcal{H}(i) = \{p_{S_t}(i) \mid 0 \le t \le n\}$ for every identifier $i \in \bigcup_t \mathrm{dom}(S_t)$. While a writer thread dispatches writes asynchronously, a reader thread issues filtered searches and scrolls; any never-inserted ID or torn payload outside $\mathcal{H}(i)$ triggers \code{O11}. (Despite its internal identifier \code{O11\_\allowbreak async\_\allowbreak mono\allowbreak tonicity}, \code{O11} verifies point-wise set membership in $\mathcal{H}(i)$ rather than monotonic version progression across consecutive reads, and both \code{O10} and \code{O11} assume per-ID writes apply in submission order.) After a waited barrier and collection status \emph{green}, \code{O10} compares all 23 exact probes against $S_{\mathrm{final}}$.
+
+\paragraph{Cross-engine lifecycle drivers.}
+On LanceDB, \code{CreateIndex} builds Rust \code{BTREE}, \code{BITMAP}, and \code{LABEL\_\allowbreak LIST} scalar indexes while \code{Rebuild} calls \code{optimize(\allowbreak cleanup\_\allowbreak older\_\allowbreak than=0)}. On DuckDB-VSS, collections enable \code{hnsw\_\allowbreak enable\_\allowbreak experimental\_\allowbreak persistence=true}, \code{CreateIndex} builds ART scalar indexes, and \code{Rebuild} executes \code{PRAGMA hnsw\_\allowbreak compact\_\allowbreak index} followed by \code{CHECKPOINT}. On ChromaDB, \code{Rebuild} and \code{Restart} reopen \code{PersistentClient} on the same storage directory.
+
+\subsection{Reproducibility-Gated Minimization}\label{sec:shrink}
+
+When shrinking is enabled (\code{do\_shrink=True}), \sys{} minimizes failing traces in three phases (\cref{alg:shrink}): chunk-level \code{ddmin}~\cite{zeller2002dd}, batch-point trimming within multi-point upserts, and 1-minimal single-operation fixpoint pruning. Because background races can be intermittent, the original failure is replayed three times to measure its reproduction score $\rho \in \{0..3\}$ (recorded on the finding; when $\rho = 0$, shrinking is skipped and the finding is flagged \code{flaky=True}). If pruning invalidates a downstream precondition, the executor skips that operation on both SUT and model so candidate traces remain valid.
+
+\begin{algorithm}[t]
+\caption{Reproducibility-Gated Three-Phase Delta Debugging}\label{alg:shrink}
+\small
+\begin{algorithmic}[1]
+\Require Failing prefix $\tau$, target oracle $O$, SUT $\mathcal{E}$, retries $r \in \{1, 2\}$
+\Ensure Reduced sequence $\tau^*$ and reproduction score $\rho \in \{0..3\}$
+\State $\mathit{pred}(\sigma) \triangleq \exists\, j \le r : O \in \textsc{Run}(\mathcal{E}, \sigma).\mathit{violations}$
+\State $\rho \gets \sum_{t=1}^{3} \mathbb{I}[\mathit{pred}(\tau)]$ \Comment{Measure flakiness over 3 replays}
+\If{$\rho = 0$} \Return $(\tau, 0)$ \EndIf
+\State $\tau_1 \gets \textsc{DDMin}(\tau, \mathit{pred})$ \Comment{Phase 1: chunk removal}
+\State $\tau_2 \gets \textsc{ShrinkBatchPoints}(\tau_1, \mathit{pred})$ \Comment{Phase 2: trim upsert points}
+\State $\tau^* \gets \textsc{OneMinimal}(\tau_2, \mathit{pred})$ \Comment{Phase 3: 1-minimal fixpoint pruning}
+\State \Return $(\tau^*, \rho)$
+\end{algorithmic}
+\end{algorithm}
+
+% =====================================================================
+\section{Experimental Setup}\label{sec:setup}
+
+We structure our evaluation around eight research questions:
+\begin{itemize}
+  \item \textbf{RQ1 (Detection Effectiveness):} How reliably and rapidly does \sys{} detect 20 simulated logic, indexing, compaction, and durability faults?
+  \item \textbf{RQ2 (False-Alarm Freedom):} Do exact oracles produce zero false positives on fault-free simulator and local Python client controls?
+  \item \textbf{RQ3 (Component Ablations \& MR6 Impact):} How do fault and run detection rates change across generator, query-oracle, and \code{MR6} ablations?
+  \item \textbf{RQ4 (Trace Minimality):} How compact are three-phase delta-debugged witnesses?
+  \item \textbf{RQ5 (Longitudinal Qdrant Study):} Which real silent defects appear across 23 Qdrant releases (1.10.1--1.20.3), how long did they persist, and which components are required to expose them?
+  \item \textbf{RQ6 (Qdrant~1.20.3 Extended Stress):} How does Qdrant~1.20.3 behave under multi-distance, hard-kill restart, high-dimensional ($d{=}128$), and asynchronous/concurrent workloads?
+  \item \textbf{RQ7 (Cross-Vendor Generality \& Contract Divergences):} What contract divergences and defects surface across Qdrant, ChromaDB, LanceDB, and DuckDB-VSS?
+  \item \textbf{RQ8 (Overhead and Scalability):} What share of runtime goes to $\mathcal{M}_\Theta$ versus engine execution and sequence-level metamorphic replays?
+\end{itemize}
+
+\paragraph{Statistical methodology.}
+For the 20-fault simulator study, configurations are paired by fault; a fault counts as detected if at least one of its three seed runs raises a finding. We compare configurations via two-sided exact McNemar tests on discordant fault pairs, applying Holm adjustment across the six comparisons against the full tester (reporting $p=1$ when zero discordant pairs occur), and additionally report direct controlled-pair tests and exception-excluded fault counts. Because the 20 faults were author-constructed and share mechanisms across some pairs (e.g., F01/F16, F02/F20, F05/F18), all simulator $p$-values are exploratory. For the 40-seed Qdrant~1.19.0 ablation, which shares identical seeds across configurations, we report Wilson 95\% confidence intervals~\cite{wilson1927probable}, exact \emph{paired} two-sided McNemar $p$-values, and (for reference) consistent two-sided Fisher's exact $p$-values.
+
+\paragraph{Execution environments.}
+Historical Qdrant campaigns (1.10.1--1.19.2) ran on a Linux container (2 vCPUs, 7\,GB RAM) using official Qdrant x86\_64 release binaries. The 20-fault simulator, cross-vendor contract audit, Qdrant~1.20.3 extended campaigns, and ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1 campaigns ran on a 12-logical-core Windows~11 workstation (16\,GB RAM, Python~3.14). Every LanceDB and DuckDB reproducer was independently repeated on Linux (Ubuntu WSL2, x86\_64, Python~3.14) and across older engine releases.
+
+% =====================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Seeded Faults, Ablations, and Statistical Analysis (RQ1--RQ4)}\label{sec:res:seeded}
+
+\paragraph{Benchmark design.}
+We construct a 20-fault simulator suite (\cref{tab:faults20}) combining 14 failure modes drawn from VDBMS defect taxonomies (F01--F14~\cite{wang2025roadmap,xie2025bugs}) with six extended faults targeting indexed contradiction skipping modeled on Qdrant~D3 (F15), filter-delete resurrection upon compaction (F16), WAL write loss across restarts (F17), indexed-only \code{lte} off-by-one (F18), missing Cosine normalization on vector update (F19), and stale payload indexes after key deletion (F20). Seven configurations ran over the same three seed starts (0, 1000, 2000) per fault, stopping at the first finding or after 80 sequences of 40 requested operations. F19 uses Cosine distance (all others Dot) and F17 enables \code{Restart} (weight 0.06). Because the faults were authored after oracle design and include F15 modeled on D3, this suite measures regression coverage rather than held-out generalization.
+
+All configurations flag unexpected exceptions (\code{E1}). Query-check configurations (\code{vecc\_v2}, \code{stateful\_query}, \code{random\_full}) evaluate $\mathcal{M}_\Theta$ (\code{O1}--\code{O9}, \code{E1}); note that \code{StatefulGenerator} also injects inline \code{MR3} rewrites whereas \code{RandomGenerator} does not (though \code{MR3} never fired first in either arm because \code{O1}--\code{O9} fire on the preceding original query). History configurations (\code{mr\_only}, \code{without\_mr6}) disable per-query reference checks and run \code{MR1}, \code{MR2}, \code{MR4}, \code{MR5} (plus \code{MR6} in \code{mr\_only}) with \code{E1}; \code{MR7} is inactive on \code{FaultySystem} because the simulator does not expose \code{reopen()}.
+
+\begin{table}[t]
+\centering
+\caption{The 20 seeded faults and first triggering checks under the full tester (\code{vecc\_v2}; F01--F14: original suite; F15--F20: extended suite).}\label{tab:faults20}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+ID & Injected fault & First detected by (\code{vecc\_v2}) \\
+\midrule
+F01 & Deleted points reappear after rebuild & O1 \\
+F02 & Indexed filters use stale payload snapshot & O2, O3, MR4 \\
+F03 & \code{must\_not[should[A,B]]} negates only $A$ & O2 \\
+F04 & \code{is\_empty} fails to match \code{[]} & O3, O5, O7 \\
+F05 & \code{gte} bound treated as strict \code{gt} & O1, O5, O7 \\
+F06 & Delete-by-filter skips payload-updated points & O1 \\
+F07 & Unfiltered count includes tombstones & O4, MR4 \\
+F08 & \code{overwrite\_payload} merges instead of replacing & O7 \\
+F09 & Re-upsert retains old payload & O2, O7 \\
+F10 & Exact search returns $(k{+}1)$-th instead of $k$-th & O5 \\
+F11 & Updated vector ignored by search until rebuild & O6 \\
+F12 & \code{match any} inspects only first array element & O4, O5 \\
+F13 & \code{set\_payload} by filter ignores \code{must\_not} & O2, O4, O7 \\
+F14 & Filtered scroll drops 11th matching point & O3, MR6 \\
+\midrule
+F15 & Indexed \code{must[P]+must\_not[P]} skips filter (D3 mirror) & \textbf{MR6} \\
+F16 & Compaction resurrects filter-deleted tombstones & O1, O4 \\
+F17 & Crash-restart drops unflushed writes & O7, E1 (\code{KeyError}) \\
+F18 & Indexed-only \code{Range(lte=x)} acts as \code{lt} & MR4, MR5 \\
+F19 & Cosine \code{update\_vector} omits normalization & O6, MR4 \\
+F20 & \code{delete\_payload} leaves stale scalar index & O2, MR5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Simulator results across 20 seeded faults (3 seed sets = 60 runs per configuration). Signal columns (\code{O1}--\code{O9}, \code{MR}, \code{E1}) record the mutually exclusive \emph{first} signal per run. ``Non-E1 faults'' counts faults with at least one semantic (non-\code{KeyError}) first signal. ``Adj.\ $p$'' gives Holm-adjusted two-sided exact McNemar $p$-values versus Full on total fault detection.}\label{tab:summary20}
+\footnotesize
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Configuration & O1--O9 & MR & E1 & Runs & Faults & Non-E1 faults & Median seq. & Adj.\ $p$ \\
+\midrule
+Full (\code{vecc\_v2}) & 47 & 12 & 1 & 60/60 & 20/20 & 20/20 & 1.0 & -- \\
+Stateful query (\code{stateful\_query}) & 56 & 0 & 2 & 58/60 & 20/20 & 20/20 & 2.0 & 1.00000 \\
+History + E1 (\code{mr\_only}) & 0 & 24 & 11 & 35/60 & 13/20 & 8/20 & 3.0 & 0.04688 \\
+History w/o MR6 (\code{without\_mr6}) & 0 & 19 & 11 & 30/60 & 12/20 & 7/20 & 4.5 & 0.03125 \\
+Random + query (\code{random\_full}) & 39 & 0 & 0 & 39/60 & 13/20 & 13/20 & 9.0 & 0.04688 \\
+Stateful E1 only (\code{stateful\_crash}) & 0 & 0 & 14 & 14/60 & 6/20 & 0/20 & 21.0 & 0.00061 \\
+Random E1 only (\code{random\_crash}) & 0 & 0 & 0 & 0/60 & 0/20 & 0/20 & -- & 0.00001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_fault20_heatmap}
+\caption{Seeded fault detection across seven configurations (runs flagged out of 3, with median first-detection sequence in parentheses). Hits include \code{E1} simulator \code{KeyError} exceptions; see \cref{tab:summary20} for the exact \code{O1}--\code{O9} / \code{MR} / \code{E1} breakdown.}\label{fig:detection20}
+\end{figure}
+
+\paragraph{RQ1 (Detection) and exception separation.}
+As shown in \cref{tab:summary20} and \cref{fig:detection20}, the full tester flagged 60/60 runs (median 1.0 sequence): 47 first signals came from per-query oracles, 12 from metamorphic relations, and 1 from a simulator Python \code{KeyError} on F17 (seed~0). In the simulator, point-ID mutations index \code{self.m.points[pid]} directly; when a filter-delete bug over-deletes or F17 drops points on restart, a subsequent update raises \code{KeyError} (\code{E1}). Because runs terminate on the first signal, we report \code{E1} separately: excluding \code{KeyError} hits drops \code{stateful\_crash} from 6/20 (14/60) to 0/20 (0/60), \code{mr\_only} from 13/20 (35/60) to 8/20 (24/60; five faults---F04, F09, F12, F13, F17---were hit solely by \code{KeyError}), and \code{without\_mr6} from 12/20 (30/60) to 7/20 (19/60).
+
+\paragraph{RQ2 (Fault-free controls).}
+Running the fault-free simulator across Dot, Cosine, and Euclid (600 sequences, 36{,}036 operations) produced zero findings and zero warnings (though the simulator shares code with $\mathcal{M}_\Theta$, limiting independence). Rerunning \code{qdrant-client}~1.19.1 in local mode (\code{:memory:}, 400 sequences, 24{,}025 operations, legacy \code{vecc} config) likewise produced zero findings and zero warnings.
+
+\paragraph{RQ3 (Controlled ablations).}
+Holding query checks active, stateful generation (\code{stateful\_query}) flagged 58/60 runs across all 20/20 faults versus 39/60 runs across 13/20 faults for \code{random\_full} (direct two-sided exact McNemar on discordant faults $(7, 0)$: $p = 0.0156$; note that \code{RandomGenerator} also differs in initial batching, ID pool size, operation weights, and absence of inline \code{MR3}). Adding history relations (\code{vecc\_v2} vs.\ \code{stateful\_query}) added zero new faults (20/20 vs.\ 20/20, $p = 1.0$) and two additional runs, both on D3 mirror F15 (where \code{stateful\_query} detected 1/3 runs via random coincidence versus 3/3 via \code{MR6}), while requiring roughly $6\times$ more runtime per sequence. Comparing \code{mr\_only} against \code{without\_mr6} raised total flagged runs from 30 to 35 (F14: $0 \to 3$; F15: $1 \to 3$), but the fault-level difference ($13/20$ vs.\ $12/20$, discordant pair $(1, 0)$ on F14 only) is not statistically significant (two-sided exact McNemar $p = 1.000$).
+
+\paragraph{RQ4 (Trace minimality).}
+Delta-debugged witnesses under \code{vecc\_v2} contained 1 to 5 operations (median~3). For sequence-level metamorphic findings, this count reflects retained writes; the 23 subsequent snapshot or algebraic probes are implicit (e.g., F15 retains one index creation and one upsert before \code{MR6} fires).
+
+\subsection{Longitudinal Study Across 23 Qdrant Releases (RQ5)}\label{sec:res:qdrant}
+
+\paragraph{Campaign setup.}
+Each of 12 historical Qdrant releases (the latest patch of each minor series from 1.10 through 1.19, plus 1.19.0 and 1.19.2) received a 40-sequence campaign (60 ops/seq, seeds 0--39, stress profile, \code{vecc} configuration) with matching \code{qdrant-client} (or 1.19.1 where unmatched), executing 23{,}196 operations. Repeating all 12 releases without \code{Rebuild} executed 28{,}129 operations (51{,}325 operations combined across both 12-release studies). To isolate server-side changes from client changes, nine patch releases (1.17.0--1.19.2, adding four releases absent from the main campaign: 1.17.0, 1.18.0, 1.18.1, 1.18.2) were tested against a single fixed client (\code{qdrant-client}~1.19.1). Six earlier releases (1.14.0, 1.15.0--1.15.4) received a targeted D3 probe, and Qdrant~1.20.3 received the extended suite (\cref{sec:res:current}), totaling 23 distinct server releases. Pre-campaign probing confirmed that every release from 1.10.1 to 1.20.3 removes a key when \code{set\_payload} passes \code{null}.
+
+\begin{table}[t]
+\centering
+\caption{Longitudinal Qdrant study across 12 historical minor releases (40 sequences each, \code{vecc} config): violating sequences, Wilson 95\% CIs, no-rebuild counts, and dominant triggering oracles. Qdrant~1.20.3 is reported separately in \cref{sec:res:current}.}\label{tab:history}
+\footnotesize
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Server & Client & All ops (95\% CI) & No rebuild & Dominant oracles \\
+\midrule
+1.10.1 & 1.10.1 & 36/40 [77, 96\%] & 22/40 & MR1, O4, O1, O5, O2, E1 \\
+1.11.5 & 1.11.3 & 35/40 [74, 95\%] & 24/40 & MR1, O1, O4, O2, O5 \\
+1.12.6 & 1.12.2 & 34/40 [71, 93\%] & 15/40 & MR1, O1, O4, O5, O2 \\
+1.13.6 & 1.13.3 & 35/40 [74, 95\%] & 16/40 & MR1, O4, O1, O5, O2 \\
+1.14.1 & 1.14.3 & 32/40 [65, 90\%] & 20/40 & MR1, O2, O4, O1, MR5 \\
+1.15.5 & 1.15.1 & 28/40 [55, 82\%] & 11/40 & MR1, O1, O4, O5, O2 \\
+1.16.3 & 1.16.2 & 36/40 [77, 96\%] & 21/40 & O4, MR1, O2, O1, O5 \\
+1.17.1 & 1.17.1 & 35/40 [74, 95\%] & 19/40 & O1, O4, MR1, O2 \\
+1.18.3 & 1.18.0 & 34/40 [71, 93\%] & \phantom{0}0/40 & MR1, O2, O1, O4 \\
+1.19.0 & 1.19.1 & 27/40 [52, 80\%] & \phantom{0}0/40 & MR1, O4, O1, O2 \\
+1.19.1 & 1.19.1 & \phantom{0}0/40 [\phantom{0}0, \phantom{0}9\%] & \phantom{0}0/40 & -- \\
+1.19.2 & 1.19.1 & \phantom{0}0/40 [\phantom{0}0, \phantom{0}9\%] & \phantom{0}0/40 & -- (D3 found in 300-seq run) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_qdrant_history_ci}
+\caption{Share of violating sequences across 12 historical Qdrant releases ($n = 40$ sequences each, Wilson 95\% CIs). Dark bars: all operations (D1 and D2). Light bars: without \code{Rebuild} (D2 only). The shaded band indicates the D3 active window (1.15.0--1.19.2, fixed in 1.20.0). Qdrant~1.20.3 ran separate stress campaigns (\cref{tab:qdrant1203}) and is not plotted here because no no-rebuild campaign was executed on 1.20.3.}\label{fig:versions}
+\end{figure}
+
+\paragraph{Two server-side fix boundaries.}
+\Cref{tab:history} and \cref{fig:versions} reveal two sharp server-side transitions. With all operations enabled, 27--36/40 sequences (67.5--90.0\%) violated exact contracts from 1.10.1 through 1.19.0, dropping to 0/40 on 1.19.1 and 1.19.2. Without \code{Rebuild}, 11--24/40 sequences still failed through 1.17.1, dropping to 0/40 by 1.18.3. Fixed-client bisection (client~1.19.1 across 1.17.0--1.19.2) isolated both fixes cleanly on the server: 34--37/40 failed through 1.18.3, 29/40 on 1.19.0, and 0/40 from 1.19.1 onward; without \code{Rebuild}, 19--23/40 failed through 1.18.0 and 0/40 from 1.18.1 onward.
+
+\paragraph{Defect D1: Permanent lost deletions under cancelled optimizations (1.10.1--1.19.0).}
+Minimized 1.19.0 traces converge on the six-operation pattern in \cref{lst:repro}. Among the 220 commits between 1.19.0 and 1.19.1, PR~\#10364~\cite{qdrant_pr10364} fixes this mechanism: cancelling an active optimizer unwrapped proxy segments without replaying proxy deletions and payload updates onto the underlying segment, causing resurrected points (\code{O1}), inflated counts (\code{O4}), stale payloads (\code{O2}, \code{O7}), stale vectors (\code{O5}), and \code{MR1}/\code{MR2} divergence. Replaying \cref{lst:repro} on Qdrant~1.19.0, waiting for collection status \emph{green}, restarting 1.19.0, and upgrading the same storage directory to Qdrant~1.19.2 left point~163 visible and \code{count} at 163 rather than 162, confirming permanent data corruption.
+
+\paragraph{Defect D2: Live points dropped from exact filtered search (1.10.1--1.18.0).}
+Without \code{Rebuild}, failures concentrate on exact filtered search (\code{O5} and search probes in \code{MR1}/\code{MR2}/\code{MR5}), where a live point returned by \code{scroll} and \code{count} disappears from exact top-$k$. PR~\#9116~\cite{qdrant_pr9116} (released in 1.18.1) fixes an optimization-startup race in which snapshotting the proxy's \code{deleted\_mask} too early skipped concurrently inserted points. This race is narrower than D1: 6/20 sequences failed on 1.18.0, and 2/6 reproduced (1/3 replays each), shrinking to 12 and 17 operations.
+
+\paragraph{Defect D3: Ignored negation on indexed fields (1.15.0--1.19.2, fixed in 1.20.0).}
+Running 100 shared seeds across Dot, Cosine, and Euclid (300 sequences total, 18{,}017 operations) on Qdrant~1.19.2 raised zero per-query violations, but \code{MR5} (on Dot and Euclid) and \code{MR4} (on Cosine) caught a deterministic bug on seed~65 (all three hits stemmed from that same discrete operation sequence because generator PRNG state is distance-independent). With a payload index on \code{flag}, \code{count} under \code{must:[flag=true], must\_not:[flag=true]} returned every matching point rather than 0. Source inspection showed that an optimization introduced in 1.15.0 skipped post-filtering when all clauses looked ``primary'' without checking negation. Qdrant's developers independently discovered the bug via nightly model testing (issue~\#11056) and merged PR~\#11075~\cite{qdrant_pr11075} on 10~October 2026, four days before our campaign; it shipped in Qdrant~1.20.0, and our regression probe on 1.20.3 confirmed \code{count = 0}. All three Qdrant defects were therefore known upstream and caught by Qdrant's own internal model testing; our study demonstrates black-box reproduction from public contracts, historical span measurement, and component attribution.
+
+\paragraph{Ablation on D1 and minimization quality.}
+\Cref{tab:ablation} evaluates seven configurations on Qdrant~1.19.0 across the same 40 seeds (using the historical \code{vecc} configuration). Full \sys{} detects D1 in 31/40 sequences (77.5\%, Wilson 95\% CI $[62.5\%, 87.7\%]$), and model-free metamorphic relations alone detect 28/40 (70.0\%, CI $[54.6\%, 81.9\%]$; paired two-sided McNemar on discordant pairs $(5, 2)$ gives $p = 0.453$). Removing \code{Rebuild}, the stress profile, stateful generation, or exact logic oracles drops detection to 0/40 (CI $[0.0\%, 8.8\%]$, paired two-sided McNemar $p = 9.31 \times 10^{-10}$; two-sided Fisher $p = 3.82 \times 10^{-14}$). With shrinking enabled on 20 sequences of Qdrant~1.19.0, 17/20 failed, all 17 reproduced (13 in 3/3, 2 in 2/3, 2 in 1/3), and reduced to 3--26 operations overall (median~5; 10 per-query witnesses spanned 4--26 operations with median 5.5, while 7 write-only MR traces spanned 3--5 operations excluding implicit probes).
+
+\begin{table}[t]
+\centering
+\caption{Ablation on real defect D1 (Qdrant~1.19.0, 40 identical seeds, \code{vecc} config) with Wilson 95\% CIs, exact paired two-sided McNemar $p$-values, and consistent two-sided Fisher $p$-values versus full \sys{}.}\label{tab:ablation}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Configuration & Detected & Wilson 95\% CI (\%) & Paired McNemar $p$ & Two-sided Fisher $p$ \\
+\midrule
+\textbf{\sys{} (full, \code{vecc})} & \textbf{31/40} & 62.5--87.7 & -- & -- \\
+Metamorphic relations only & 28/40 & 54.6--81.9 & 0.453 & 0.612 \\
+Without index-rebuild op & 0/40 & 0.0--8.8 & $9.31 \times 10^{-10}$ & $3.82 \times 10^{-14}$ \\
+Without stress profile & 0/40 & 0.0--8.8 & $9.31 \times 10^{-10}$ & $3.82 \times 10^{-14}$ \\
+Random gen., all oracles & 0/40 & 0.0--8.8 & $9.31 \times 10^{-10}$ & $3.82 \times 10^{-14}$ \\
+Stateful gen., crash only & 0/40 & 0.0--8.8 & $9.31 \times 10^{-10}$ & $3.82 \times 10^{-14}$ \\
+Random API, crash oracle & 0/40 & 0.0--8.8 & $9.31 \times 10^{-10}$ & $3.82 \times 10^{-14}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Extended Stress Regimes on Qdrant~1.20.3 (RQ6)}\label{sec:res:current}
+
+\Cref{tab:qdrant1203} summarizes four extended campaigns on Qdrant~1.20.3 under \code{vecc\_v2} (with \code{MR6}). Earlier optimizer instrumentation on Qdrant~1.19.2 (10 sequences) confirmed that the stress profile triggers active background work: 53 completed optimizations (20 vacuum, 12 merge, 18 indexing, 3 rebuilds), 17 cancellations, and 84.3\% of queries (199/236) served while an optimizer was actively running.
+
+\begin{table}[t]
+\centering
+\caption{Extended stress campaigns on Qdrant~1.20.3 (\code{vecc\_v2} with \code{MR6}; all batch runs executed with \code{do\_shrink=False}).}\label{tab:qdrant1203}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}rrr>{\raggedright\arraybackslash}p{6.5cm}@{}}
+\toprule
+Campaign & Seqs & Ops & Findings & Notes / Warnings \\
+\midrule
+Three-distance (Dot / Cosine / Euclid) & 90 & 5{,}403 & 1 raw & 0 per-query/MR6; raw \code{MR5} on Dot seed~123 (\code{Retrieve}) \\
+Hard-kill crash-restart (Windows) & 15 & 675 & 0 & 161 hard-kill restarts (incl.\ MR replays), 0 lost writes \\
+High-dim graph-forced ($d{=}128$, Cosine) & 20 & 901 & 1 raw & 500/500 HNSW-indexed; 1 \code{A1}, 1 \code{A2}; raw \code{MR5} seed~2007 (\code{Retrieve}) \\
+Async (\code{wait=false}) + reader & 30 & 926w/886r & 0 & Median quiescence 2.43\,s (max 9.38\,s); 0 \code{O10} / 0 \code{O11} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all four regimes, Qdrant~1.20.3 raised zero per-query (\code{O1}--\code{O9}, \code{E1}), zero \code{MR6}, zero \code{O10}/\code{O11}, and zero crash-restart durability violations (complementing earlier Linux \code{SIGKILL} campaigns on 1.19.1 and 1.19.2 with 396 restarts and zero lost writes). On \code{highdim\_128}, server telemetry confirmed 500/500 vectors were HNSW-indexed and two approximate warnings (\code{A1}, \code{A2}) fired without contaminating exact reports.
+
+\paragraph{Open raw \code{MR5} discrepancies on Qdrant~1.20.3.}
+Importantly, the saved \code{qdrant\_\allowbreak extended.json} log records \emph{two} raw \code{MR5\_\allowbreak index\_\allowbreak transparency} findings on \code{probe 0 (retrieve)}: one on Dot (seed~123) and one on \code{highdim\_128} (seed~2007). Because the batch driver (\code{journal\_\allowbreak qdrant\_\allowbreak extended.py}) ran with \code{do\_\allowbreak shrink=False} (\code{shrink\_\allowbreak sec=0.0}), automated Algorithm~2 replay was never logged for either seed. Because \code{update\_\allowbreak collection} in Qdrant can trigger asynchronous optimizer transitions, these two \code{Retrieve} discrepancies remain open items---indicating either a transient Qdrant~1.20.3 race or a missing quiescence barrier before \code{MR5} snapshot probes---and must be investigated with explicit replay logging before claiming complete zero-violation status on 1.20.3.
+
+\subsection{Cross-Vendor Contract Audit and Stateful Campaigns (RQ7)}\label{sec:res:crossvendor}
+
+\subsubsection{Four-Engine Semantic Contract Audit}
+We executed nine native API contract probes (\code{C2}--\code{C8}, \code{C10}, \code{C11} in \code{contract\_audit.json}, with \code{C7} probed on Qdrant/ChromaDB and typed schemas checked on LanceDB/DuckDB-VSS, and \code{C10} probed natively on ChromaDB) alongside four campaign/lifecycle observations (synchronous write visibility, exact range boundaries, persistence/restart, and idempotent compaction). \Cref{fig:crossvendor} and \cref{tab:audit} summarize the outcomes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_crossvendor_matrix}
+\caption{Cross-vendor contract matrix for Qdrant~1.20.3, ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1, separating native API probes (\code{contract\_audit.json}) from campaign/lifecycle observations. $^{*}$Qdrant \code{C6} failed on 1.15.0--1.19.2 (D3) and passes from 1.20.0 onward. DuckDB's \code{C2} and \code{C8} behavior comes from core DuckDB rather than the \code{vss} extension.}\label{fig:crossvendor}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{The four audited native contracts on which the engines disagree (\code{C2}, \code{C4}, \code{C5}, \code{C8}).}\label{tab:audit}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.25cm}*{4}{>{\raggedright\arraybackslash}p{3.25cm}}@{}}
+\toprule
+Contract Probe & Qdrant 1.20.3 & ChromaDB 1.5.9 & LanceDB 0.42.1 & DuckDB-VSS 2.0.1 \\
+\midrule
+\textbf{C2: Batch duplicate ID} & \textbf{Last-write-wins} (\code{"second"}, 1 row) & \textbf{Error} (\code{DuplicateIDError} on upsert \& delete) & \textbf{Repeated key:} both rows stored (\code{count=2}), survives \code{optimize()} \& reopen & \textbf{First-write-wins:} \code{"first"} kept, newer \code{"second"} silently discarded \\
+\textbf{C4: Null payload value} & \textbf{Path-dependent:} \code{upsert} stores \code{null}; \code{set\_payload} deletes key & \textbf{Stripped:} both \code{upsert} and \code{update} strip key & \textbf{SQL NULL:} missing and \code{NULL} unified in Arrow schema & \textbf{SQL NULL:} missing and \code{NULL} unified in table schema \\
+\textbf{C5: Negation, missing key} & \textbf{2-valued:} \code{must\_not} includes missing keys & \textbf{Operator-dependent:} \code{\$ne}/\code{\$nin} 2VL; \code{\$lt}--\code{\$gte} 3VL & \textbf{3-valued SQL:} raw \code{NOT (k=v)} excludes \code{NULL} (needs \code{COALESCE}) & \textbf{3-valued SQL:} raw \code{NOT (k=v)} excludes \code{NULL} (needs \code{COALESCE}) \\
+\textbf{C8: Zero-vector Cosine} & \textbf{Returned:} similarity $0.0$ & \textbf{Returned:} distance $1.0$ & \textbf{Dropped:} counted by \code{count\_rows()}, omitted from Cosine search & \textbf{\code{NaN} distance:} returned with IEEE \code{NaN} distance \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{enumerate}
+  \item \textbf{Four-way batch duplicate-ID incompatibility (\code{C2}):} Upserting a two-point batch \code{[(id=1,\allowbreak "first"),\allowbreak (id=1,\allowbreak "second")]} yields last-write-wins in Qdrant, \code{Duplicate\allowbreak IDError} in ChromaDB (which also raises \code{Duplicate\allowbreak IDError} on duplicate IDs inside \code{delete()}), first-write-wins in core DuckDB \code{INSERT OR REPLACE} (differing from SQLite and PostgreSQL), and two retained rows in LanceDB \code{merge\_\allowbreak insert("id")} (reproducing across releases 0.21.0, 0.25.0, 0.30.0, 0.40.0, and 0.42.1, surviving \code{optimize()} and reopen). Because a merge join key does not itself establish a uniqueness constraint, we classify LanceDB's repeated-key retention as an under-specified portability divergence rather than a confirmed defect.
+  \item \textbf{Zero-vector Cosine handling (\code{C8}):} Inserting $[0,0,0,0]$ alongside $[1,0,0,0]$ and querying $[1,0,0,0]$ with \code{limit=2} returns both points in Qdrant ($0.0$ similarity) and ChromaDB ($1.0$ distance), returns \code{NaN} distance in core DuckDB's \code{array\_\allowbreak cosine\_\allowbreak distance}, and omits the zero vector in LanceDB~0.30.0--0.42.1 (whereas LanceDB~0.21.0--0.25.0 ranked it first with distance \code{NaN}). Because Cosine similarity is undefined at zero norm, we record this as a version-dependent semantic divergence pending explicit engine guarantees.
+  \item \textbf{Cross-path \code{null} divergence in Qdrant (\code{C4}):} Across Qdrant~1.10.1--1.20.3, \code{set\_payload} deletes a key set to \code{null} (JSON merge-patch), whereas \code{upsert}, \code{overwrite\_payload}, and \code{qdrant-client}~1.19.1 local mode store \code{null}. Qdrant's payload documentation~\cite{qdrant_payload} is silent on \code{null} values; assuming uniform storage triggered \code{O7}/\code{O4} mismatches in 5/20 sequences on Qdrant~1.19.1 (reproducing 3/3 times and shrinking to 3--4 operations) until \code{set\_payload\_null\_deletes=True} was declared.
+  \item \textbf{Two-valued, three-valued, and operator-dependent negation (\code{C5}):} Qdrant's \code{must\_not} is uniformly two-valued; LanceDB and DuckDB-VSS follow SQL three-valued logic (requiring \code{COALESCE(..., false)} for two-valued TLP-V); and ChromaDB~1.5.9 is operator-dependent (\code{\$ne}/\code{\$nin} include missing keys, whereas \code{\$lt}/\code{\$lte}/\code{\$gt}/\code{\$gte} exclude them; \cref{rem:theta_gap}).
+\end{enumerate}
+
+\subsubsection{Multi-Distance Stateful Campaigns and Native Crash in DuckDB-VSS}
+With adapters bridging batch deduplication and \code{COALESCE} wrapping, we ran stateful \code{vecc\_v2} campaigns across Dot, Cosine, and Euclid (\cref{tab:multivdbms}).
+
+\begin{table}[t]
+\centering
+\caption{Stateful \sys{} campaigns across ChromaDB~1.5.9, LanceDB~0.42.1, and DuckDB-VSS~2.0.1 over Dot, Cosine, and Euclid metrics.}\label{tab:multivdbms}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Engine (metrics) & Seqs & Ops & Cov. & Exact & Warnings / Outcome \\
+\midrule
+ChromaDB (Dot/Cos/Euc) & 75 & 3{,}351 & 43/44 & 2$^{\dagger}$ & 3 \code{A2}, 1 \code{A1} (MR6 TLP-V skipped) \\
+LanceDB (Dot/Cos/Euc) & 60 & 2{,}400 & 41/44 & 0 & 0 (flat vector scans + scalar indexes) \\
+DuckDB-VSS (Cosine saved) & 15 & 675 & 39/44 & 0 & 0 (persisted in \code{duckdb\_\allowbreak vss\_\allowbreak campaigns.json}) \\
+DuckDB-VSS (Dot/Euc) & 13+ & 585+ & -- & \textbf{Crash}$^{\ddagger}$ & Native C++ crash in \code{MR1} before JSON dump \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\scriptsize $^{\dagger}$Both ChromaDB findings (Dot and Euclid, seed~323) are \code{E1} \code{DuplicateIDError} on duplicate IDs in \code{delete(ids=[53, 53])}. $^{\ddagger}$Dot completed 13/13 pre-crash sequences (585 ops, 0 violations) before \code{MR1} crashed on seed~313; Euclid also crashed in \code{MR1}.
+\end{table}
+
+\paragraph{ChromaDB~1.5.9.}
+Across 75 sequences (3{,}351 ops, 136 \code{Persistent\allowbreak Client} reopens, 75 \code{MR7} checks), ChromaDB raised zero silent logic discrepancies and four approximate warnings (3 \code{A2}, 1 \code{A1}), with \code{E1} catching two \code{Duplicate\allowbreak IDError} exceptions on duplicate delete IDs (classified as $\Phi_U$). Note two historical coverage caveats for that archived campaign: the ChromaDB adapter set \code{three\_\allowbreak valued\_\allowbreak null=True} and \code{supports\_\allowbreak arrays=False} (causing \code{MR6} to skip TLP-V partitioning), and its earlier \code{Overwrite\allowbreak Payload} implementation called \code{col.update()} (masked because scalar mode populates all four keys on every upsert; since updated to replace metadata via \code{delete} + \code{upsert}).
+
+\paragraph{LanceDB~0.42.1.}
+Across 60 sequences (2{,}400 ops, 97 reopens, 45 \code{optimize()} compactions, 49 scalar \code{BTREE}/\code{BITMAP}/\code{LABEL\_\allowbreak LIST} index creations), LanceDB exhibited zero exact violations. Importantly, the LanceDB adapter did not create a vector index during those 60 sequences (running exact flat vector scans alongside scalar indexes); vector-indexed mutation was tested separately in a 300-point lifecycle probe combining an \code{IVF\_\allowbreak FLAT} index, three scalar indexes, 50\% deletion, in-place updates, ID re-insertion, \code{optimize()}, and reopen, which passed with zero violations across pre-filtered and post-filtered queries.
+
+\paragraph{DuckDB-VSS~2.0.1 (native crash found by \code{MR1}).}
+On Cosine (15 sequences, 675 ops, 27 reopens, 11 compactions, 15 ART indexes), DuckDB-VSS finished with zero violations. A separate 300-point unfiltered HNSW lifecycle probe (\code{deep\_\allowbreak lifecycle\_\allowbreak probes.json}) likewise returned exact answers across 60\% deletion, in-place vector/payload updates, re-insertion, \code{CHECKPOINT} reopen, and \code{PRAGMA hnsw\_\allowbreak compact\_\allowbreak index}, with \code{EXPLAIN} confirming \code{Hnsw Index Scan} (\code{hnsw\_\allowbreak index\_\allowbreak used: true}) across all three lifecycle stages and zero phantoms, stale payloads, or score errors. On Dot (seed~313, after 13 clean sequences) and Euclid, \code{MR1\_\allowbreak idempotence} crashed the Python host process inside the \code{vss} C++ extension (\code{STATUS\_\allowbreak HEAP\_\allowbreak CORRUPTION} \code{0xc0000374} and \code{STATUS\_\allowbreak ACCESS\_\allowbreak VIOLATION} \code{0xc0000005} on Windows). Subprocess delta debugging shrank the 48-operation Dot trace to five operations archived in \code{duckdb\_\allowbreak vss\_\allowbreak heap\_\allowbreak crash\_\allowbreak minimal.json} (two \code{Rebuild} calls, two \code{Upsert}s, and an \code{OverwritePayload}).
+
+Manual reduction with Python's \code{faulthandler} localized 25/25 faulting runs to the \emph{second} compaction before any row was inserted. The minimal trigger creates an HNSW index on an empty table and calls \code{PRAGMA hnsw\_compact\_index} twice; no rows, \code{CHECKPOINT}, or disk persistence is required, and it triggers across all three metrics, on Linux and Windows, and across DuckDB~1.4.4, 1.5.6, and 2.0.1 (\cref{tab:duckcrash}). One compaction alone, or two compactions on a 10-row table, never crashed (0/20 each). Across all tested variants in \code{cross\_\allowbreak platform\_\allowbreak confirmation.json}, crash rates spanned 30\% (6/20 on the Windows 4-op trace) through 45--80\% on minimal cross-version/platform variants up to 95\% (19/20 on Linux \code{cosine} with \code{CHECKPOINT}).
+
+\begin{table}[t]
+\centering
+\caption{Reproduction of the DuckDB-VSS native crash in fresh processes. ``Minimal'' creates an empty table, builds an HNSW index on it, and executes \code{PRAGMA hnsw\_compact\_index} twice.}\label{tab:duckcrash}
+\footnotesize
+\begin{tabular}{@{}lllr@{}}
+\toprule
+DuckDB & Platform & Variant & Crashed \\
+\midrule
+2.0.1 & Windows 11 & 4-op trace (2 rebuilds + 2 upserts) & 6/20 (30\%) \\
+2.0.1 & Linux (WSL2) & 4-op trace (2 rebuilds + 2 upserts) & 29/50 (58\%) \\
+2.0.1 & Linux (WSL2) & Minimal, on disk & 10/20 (50\%) \\
+2.0.1 & Linux (WSL2) & Minimal, in memory & 11/20 (55\%) \\
+2.0.1 & Windows 11 & Minimal, in memory & 9/20 (45\%) \\
+2.0.1 & Linux (WSL2) & Minimal, \code{cosine} + \code{CHECKPOINT} & 19/20 (95\%) \\
+2.0.1 & Linux (WSL2) & One compaction only (control) & 0/20 (0\%) \\
+2.0.1 & Linux (WSL2) & Two compactions, 10 rows (control) & 0/20 (0\%) \\
+1.5.6 & Linux (WSL2) & Minimal, in memory & 16/20 (80\%) \\
+1.4.4 & Linux (WSL2) & Minimal, in memory & 9/20 (45\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dimensionality Sensitivity and Runtime Overhead (RQ8)}\label{sec:res:cost}
+
+\Cref{tab:overhead} and \cref{fig:overhead} separate Qdrant~1.20.3 wall-clock execution time from brute-force reference model time $\mathcal{M}_\Theta$ across $d \in \{8, 64, 128, 384\}$ (5 sequences $\times$ 40 synchronous operations, 180--200 initial points). At this small collection size ($n \approx 190$), $\mathcal{M}_\Theta$ accounts for 1.36--1.92\% of synchronous wall-clock time (under 1\,s out of 66.5\,s at $d{=}384$), while throughput drops from 8.9 to 3.0 ops/s due to engine work.
+
+\begin{table}[t]
+\centering
+\caption{Wall-clock breakdown of Qdrant~1.20.3 SUT time versus reference model $\mathcal{M}_\Theta$ across vector dimensions ($n \approx 190$ points, 200 synchronous ops each, excluding MR replays).}\label{tab:overhead}
+\footnotesize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Dimension $d$ & Ops & SUT (s) & Model $\mathcal{M}_\Theta$ (s) & Model Share & Throughput \\
+\midrule
+8   & 200 & 22.01 & 0.345 & \textbf{1.54\%} & 8.9 ops/s \\
+64  & 200 & 36.21 & 0.500 & \textbf{1.36\%} & 5.4 ops/s \\
+128 & 200 & 45.15 & 0.884 & \textbf{1.92\%} & 4.3 ops/s \\
+384 & 200 & 65.53 & 0.970 & \textbf{1.46\%} & 3.0 ops/s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_overhead_scalability}
+\caption{Synchronous wall-clock overhead and throughput on Qdrant~1.20.3 across embedding dimensions ($n \approx 190$ points, 200 ops, excluding MR replays): (a)~the brute-force model accounts for 1.36--1.92\% of wall time; (b)~throughput decreases from 8.9 to 3.0 ops/s, dominated by server execution.}\label{fig:overhead}
+\end{figure}
+
+This microbenchmark does \emph{not} bound total full-campaign cost. Across the full archived multi-engine campaigns, sequence generation consumed 0.2--1.24\% of runtime (up to 2.3\% in local mode), while replaying sequence-level metamorphic relations (\code{MR1}, \code{MR2}, \code{MR4}--\code{MR7}) on fresh collections consumed \textbf{81--98\%} of total wall-clock time (83.6--93.7\% on Qdrant~1.20.3, 80.9--85.0\% on ChromaDB, 88.2\% on DuckDB-VSS Cosine, and 87.2--97.6\% on LanceDB, where 20 Cosine sequences took 1.75~hours). Furthermore, enabling shrinking on Qdrant~1.19.0 increased per-sequence runtime by $31.8\times$ (52.8\,s vs.\ 1.66\,s), and \code{ReferenceModel.\allowbreak search\_\allowbreak scores()} currently iterates in Python ($O(nd)$), so scaling beyond $n \sim 10^4$ will require vectorized NumPy matrix multiplication. In CI practice, per-query oracles plus lightweight \code{MR3}/\code{MR6} checks fit per-commit budgets, whereas full history replays (\code{MR1}, \code{MR2}, \code{MR4}, \code{MR5}, \code{MR7}) belong in nightly jobs.
+
+\FloatBarrier
+% =====================================================================
+\section{Discussion, Practical Guidelines, and Limitations}\label{sec:discussion}
+
+\paragraph{Why silent VDBMS bugs evade static benchmarks and crash fuzzers.}
+Qdrant D1 persisted across ten minor releases because triggering it required a concurrent overlap: an active background optimization, a deletion or payload mutation targeting a proxied segment, and a configuration update cancelling that optimization. Static benchmarks and crash fuzzers neither create this interleaving nor flag plausible-looking resurrected rows. The paired ablation (\cref{tab:ablation}) confirms that removing \code{Rebuild}, the stress profile, stateful generation, or exact logic oracles drops D1 detection from 31/40 to 0/40 ($p = 9.31 \times 10^{-10}$).
+
+\paragraph{Complementarity of model oracles and model-free relations.}
+Per-query reference checks pinpoint the failing operation immediately and catch self-consistent semantic violations (such as F05 boundary off-by-ones or F08 overwrite merging) that intra-engine comparisons miss, but they depend on faithful encoding of $\Theta$ and adapter translation. Model-free relations (\code{MR1}--\code{MR7}) catch plan/index disagreements such as D3 and memory-safety bugs such as the DuckDB-VSS double-compaction crash without requiring an expected answer, though at steep replay cost (81--98\% of full-campaign wall time) and without outperforming stateful query checks on fault coverage in our 20-fault suite.
+
+\paragraph{Practical guidance for VDBMS vendors and RAG pipelines.}
+Resurrected deletions undermine GDPR/CCPA erasure, access revocation, and removal of poisoned RAG documents, and upgrading Qdrant did not clear records already resurrected under D1. Our audit suggests four engineering practices: (1)~publish an explicit semantic contract table covering batch duplicate IDs, \code{null}/missing keys across every write path, two- versus three-valued negation per operator, and zero-vector Cosine handling; (2)~test cancellation, proxy-unwrapping, and compaction paths under continuous concurrent mutation; (3)~run lightweight algebraic checks (\code{MR5}, \code{MR6}) in CI; and (4)~deduplicate batch keys and validate nonzero vectors client-side when targeting multiple VDBMS backends.
+
+\paragraph{Limitations.}
+Several concrete limitations bound our findings and motivate follow-up work:
+\begin{enumerate}
+  \item \emph{Author-designed regression benchmark and unequal time budgets.} All 20 seeded faults were designed after the oracles (including F15 mirroring D3), the simulator shares code with $\mathcal{M}_\Theta$, \code{MR7} was inactive on the simulator, and configurations were compared at fixed sequence counts (giving \code{vecc\_v2} $\sim 6\times$ more runtime than \code{stateful\_query}). An independent, held-out fault suite evaluated under equal wall-clock budgets with \code{KeyError}-free fault isolation is needed to measure generalization.
+  \item \emph{Retrospective Qdrant bugs and uninvestigated 1.20.3 \code{MR5} findings.} All three Qdrant bugs (D1--D3) were already found by Qdrant's internal model tests prior to our campaign. On Qdrant~1.20.3, two raw \code{MR5} findings on \code{Retrieve} (Dot seed~123 and \code{highdim\_128} seed~2007) ran with \code{do\_shrink=False} and require dedicated replay investigation to distinguish an engine race from missing quiescence before \code{MR5} snapshots.
+  \item \emph{Partial $\Theta$ implementation and adapter coverage gaps.} As noted in \cref{rem:theta_gap}, \code{ReferenceModel} currently implements only two of $\Theta$'s four axes; ChromaDB's operator-dependent 2VL/3VL behavior breaks binary $\theta_{\mathrm{3vl}}$, and the archived ChromaDB campaign skipped \code{MR6} TLP-V due to \code{three\_valued\_null=True}. LanceDB's 60 stateful sequences ran without a vector index (testing \code{IVF\_FLAT} only in a 300-point probe).
+  \item \emph{Concurrency, scale, and distributed scope.} \code{O10} and \code{O11} assume writes to the same key apply in submission order and do not verify session monotonic reads; \code{MR1}--\code{MR7} currently treat probe exceptions as skipped checks rather than explicit errors; our overhead sweep fixed $n \approx 190$; and multi-node distributed consistency levels (e.g., Milvus \emph{Bounded} and \emph{Eventually}~\cite{milvus_consistency}), GPU indexes, and hybrid sparse--dense retrieval remain untested.
+\end{enumerate}
+
+% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+Silent logic errors during mutation, indexing, and background reorganization are a primary reliability hazard in vector databases. By separating exact logical obligations from ANN ranking heuristics and conditioning oracles on explicit semantic assumptions $\Theta$, \sys{} tests four architecturally distinct VDBMSs black-box. Across 23 Qdrant releases, it reproduced and bisected three real silent defects (D1--D3) and verified durability and async convergence on Qdrant~1.20.3 (while surfacing two open \code{MR5} \code{Retrieve} discrepancies needing replay verification). Across Qdrant, ChromaDB, LanceDB, and DuckDB-VSS, it exposed four-way batch duplicate-ID divergences, operator-dependent null/negation semantics, zero-vector Cosine disagreements, and a reproducible cross-platform C++ crash in DuckDB-VSS under empty-index double compaction. Implementing full operator-level $\Theta$ semantics inside the reference model, adding real vector-indexed mutation campaigns across LanceDB/pgvector/Milvus, and benchmarking against independently designed held-out faults under equal wall-clock budgets are the direct next steps.
+
+% =====================================================================
+\section{Data and Code Availability}\label{sec:availability}
+
+All source code (\sys{} core, Qdrant/ChromaDB/LanceDB/DuckDB-VSS adapters, 20-fault simulator, experiment drivers, statistical scripts, and standalone defect reproducers) and archived raw JSON/JSONL/CSV results are available at \repo{}.
+
+\bibliographystyle{abbrv}
+\bibliography{references}
+
+\end{document}

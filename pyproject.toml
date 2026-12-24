@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revenant"
+version = "0.1.0"
+description = "Contract-aware metamorphic testing of stateful vector databases"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "qdrant-client>=1.12"]
+
+[project.optional-dependencies]
+engines = ["chromadb", "lancedb", "pyarrow", "duckdb"]
+dev = ["pytest", "matplotlib", "scipy>=1.15", "chromadb", "lancedb", "pyarrow", "duckdb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["revenant", "revenant.adapters"]

@@ -1,0 +1,29 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+results/demo/
+*.log
+.DS_Store
+Thumbs.db
+
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# Editor state and local configuration
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+~$*
